@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { authApi } from '@/lib/api/auth'
-import { onSessionExpired, refreshAccessToken } from '@/lib/api/client'
+import { onSessionExpired, refreshAccessToken, revokeCurrentSession } from '@/lib/api/client'
 import { ApiError, MSG_ORG_UNAVAILABLE, ORGANIZATION_INACTIVE, ORGANIZATION_UNAVAILABLE, toApiError } from '@/lib/api/errors'
 import { tokenStore } from '@/lib/api/tokenStore'
 import type { SessionUser } from '@/lib/api/types'
@@ -68,8 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await authApi.login(email, password)
-    tokenStore.setTokens(res)
-    tokenStore.setUser(res.user)
+    tokenStore.startSession(res, res.user)
     setUser(res.user)
     setStatus('authenticated')
     setLoggedOut(false)
@@ -82,15 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // refresh token bị thu hồi), RequireAuth vẫn biết đây là đăng xuất chủ động.
     setLoggedOut(true)
     setNotice(null)
-    const refreshToken = tokenStore.getRefreshToken()
-    if (refreshToken) {
-      try {
-        await authApi.logout(refreshToken)
-      } catch {
-        /* vẫn đăng xuất phía trình duyệt */
-      }
+    try {
+      await revokeCurrentSession()
+    } catch {
+      /* vẫn đăng xuất phía trình duyệt */
     }
-    tokenStore.clear()
     reset()
   }, [reset])
 

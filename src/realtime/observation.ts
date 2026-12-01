@@ -66,6 +66,11 @@ export function observedDevice(value: DeviceObservation, now: number, connected:
       : value.state === 'UNKNOWN' ? 'Chưa đủ mẫu nhận diện hợp lệ.' : value.state === 'CAMERA_LOST' ? 'Kiểm tra camera trên ứng dụng desktop.' : '' }
 }
 
+/** Danh sách đã được sắp xếp theo thời điểm nhận, mới nhất trước. */
+export function currentObservedDevice(devices: readonly ObservedDevice[]) {
+  return devices.find((device) => device.state !== 'OFFLINE') ?? devices[0]
+}
+
 export function plumbState(state?: ObservationState): DeviceState | null {
   return state && ['GOOD', 'BAD', 'AWAY', 'OFFLINE'].includes(state) ? state as DeviceState : null
 }
