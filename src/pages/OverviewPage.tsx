@@ -13,7 +13,7 @@ import { sumAlerts, useMySummary, useMyTimeseries } from '@/lib/api/stats'
 import { alertLabel } from '@/lib/labels'
 import { formatDateTime, formatMinutes } from '@/lib/time'
 import { useDeviceObservations } from '@/realtime/observations'
-import { plumbState } from '@/realtime/observation'
+import { currentObservedDevice, plumbState } from '@/realtime/observation'
 
 const RANGES = [
   { days: 7, label: '7 ngày' },
@@ -27,7 +27,7 @@ export function OverviewPage() {
   const series = useMyTimeseries(days, 'day')
 
   const deviceList = useDeviceObservations(user?.id)
-  const current = deviceList[0] ?? null
+  const current = currentObservedDevice(deviceList)
 
   const s = summary.data
   const badShare = s && s.presenceMinutes > 0 ? Math.round((s.badMinutes / s.presenceMinutes) * 100) : null

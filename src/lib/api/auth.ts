@@ -9,9 +9,5 @@ export const authApi = {
       data: { email, password, deviceName: 'Web Dashboard' },
     }),
 
-  /** Luôn 204, kể cả token đã hết hạn. */
-  logout: (refreshToken: string) =>
-    request<void>({ method: 'POST', url: '/auth/logout', data: { refreshToken } }),
-
   me: () => request<SessionUser>({ method: 'GET', url: '/auth/me' }),
 }

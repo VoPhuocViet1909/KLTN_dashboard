@@ -8,6 +8,7 @@ const REFRESH_KEY = 'kltn.refreshToken'
 const USER_KEY = 'kltn.user'
 
 let accessToken: string | null = null
+let sessionGeneration = 0
 
 function read(key: string): string | null {
   try {
@@ -28,6 +29,7 @@ function write(key: string, value: string | null) {
 
 export const tokenStore = {
   getAccessToken: () => accessToken,
+  getSessionGeneration: () => sessionGeneration,
   getRefreshToken: () => read(REFRESH_KEY),
 
   getUser(): SessionUser | null {
@@ -49,7 +51,14 @@ export const tokenStore = {
     write(USER_KEY, JSON.stringify(user))
   },
 
+  startSession(pair: TokenPair, user: SessionUser) {
+    sessionGeneration++
+    this.setTokens(pair)
+    this.setUser(user)
+  },
+
   clear() {
+    sessionGeneration++
     accessToken = null
     write(REFRESH_KEY, null)
     write(USER_KEY, null)

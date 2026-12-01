@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { validObservation, newerObservation, observedDevice, OBSERVATION_LABEL, plumbState, configAcknowledgementText } from '../src/realtime/observation.ts'
+import { validObservation, newerObservation, observedDevice, currentObservedDevice, OBSERVATION_LABEL, plumbState, configAcknowledgementText } from '../src/realtime/observation.ts'
 
 const fixture = JSON.parse(readFileSync(new URL('./device-observation-v1.json', import.meta.url)))
 const now = Date.parse('2026-11-12T00:00:00Z')
@@ -34,3 +34,10 @@ assert.match(configAcknowledgementText(observedDevice(configured, now + 15000, t
 assert.match(configAcknowledgementText(observedDevice(configured, now, false), config), /Chưa có xác nhận/)
 assert.match(configAcknowledgementText(observedDevice({ ...base, config: { ...config, state: 'REJECTED', appliedAt: null } }, now, true), config), /từ chối/)
 console.log('PASS: applied/rejected versions, membership revisions and stale acknowledgement handling')
+
+const active = observedDevice(base, now, true)
+const stopped = observedDevice({ ...base, deviceId: 'other', state: 'OFFLINE' }, now, true)
+assert.equal(currentObservedDevice([stopped, active]), active)
+assert.equal(currentObservedDevice([stopped]), stopped)
+assert.equal(currentObservedDevice([]), undefined)
+console.log('PASS a recently stopped device does not hide a device still observing')

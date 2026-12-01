@@ -1,4 +1,4 @@
-import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
+import axios, { CanceledError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { MSG_ORG_INACTIVE, MSG_SESSION_ENDED, ORGANIZATION_INACTIVE, toApiError } from './errors'
 import { tokenStore } from './tokenStore'
 import type { TokenPair } from './types'
@@ -12,8 +12,12 @@ export const api = axios.create({ baseURL: '/api/v1', timeout: 15_000 })
 // Các endpoint không cần token và không được kích hoạt refresh.
 const OPEN_PATHS = ['/auth/login', '/auth/refresh', '/auth/.well-known/jwks.json', '/health']
 const isOpen = (url = '') => OPEN_PATHS.some((p) => url.startsWith(p))
+const LOGOUT_PATH = '/auth/logout'
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _session?: number }
 
-api.interceptors.request.use((config) => {
+api.interceptors.request.use((config: RetriableConfig) => {
+  config._session ??= tokenStore.getSessionGeneration()
+  if (config._session !== tokenStore.getSessionGeneration()) throw new CanceledError('Session changed')
   const token = tokenStore.getAccessToken()
   if (token && !isOpen(config.url)) {
     config.headers.Authorization = `Bearer ${token}`
@@ -24,6 +28,7 @@ api.interceptors.request.use((config) => {
 // ---------- Refresh token dùng một lần: chỉ cho MỘT request refresh chạy tại một thời điểm ----------
 
 let refreshing: Promise<string> | null = null
+let signingOut: Promise<void> | null = null
 /** `notice`: lý do cần hiện ở trang đăng nhập (tổ chức tạm ngưng); không có thì chỉ là hết phiên thường. */
 type SessionEnd = { notice?: string }
 const sessionExpiredListeners = new Set<(end: SessionEnd) => void>()
@@ -46,15 +51,23 @@ export function onSessionExpired(fn: (end: SessionEnd) => void) {
  * vì refresh token cũ bị thu hồi ngay sau lần dùng đầu tiên.
  */
 export function refreshAccessToken(): Promise<string> {
+  if (signingOut) return Promise.reject(new CanceledError('Signing out'))
+  return rotateAccessToken()
+}
+
+function rotateAccessToken(): Promise<string> {
   if (!refreshing) {
+    const session = tokenStore.getSessionGeneration()
     refreshing = (async () => {
       const refreshToken = tokenStore.getRefreshToken()
       if (!refreshToken) throw new Error('NO_REFRESH_TOKEN')
-      const { data } = await axios.post<TokenPair>('/api/v1/auth/refresh', { refreshToken })
+      const { data } = await axios.post<TokenPair>('/api/v1/auth/refresh', { refreshToken }, { timeout: api.defaults.timeout })
+      if (session !== tokenStore.getSessionGeneration()) throw new CanceledError('Session changed')
       tokenStore.setTokens(data)
       return data.accessToken
     })()
       .catch((err) => {
+        if (signingOut || session !== tokenStore.getSessionGeneration()) throw err
         // Lỗi mạng và 5xx (kể cả 503 ORGANIZATION_UNAVAILABLE): giữ phiên, để lần sau thử lại.
         // 400/401/403: phiên đã hết. Backend trả 401 cả khi tổ chức tạm ngưng (không tiết lộ), nên không phân biệt được.
         const status = axios.isAxiosError(err) ? err.response?.status : undefined
@@ -73,18 +86,41 @@ export function refreshAccessToken(): Promise<string> {
   return refreshing
 }
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
+export function revokeCurrentSession(): Promise<void> {
+  if (signingOut) return signingOut
+  const session = tokenStore.getSessionGeneration()
+  signingOut = (async () => {
+    try {
+      await refreshing
+    } catch {
+      // Có thể vẫn còn token để thu hồi sau lỗi tạm thời.
+    }
+    if (session !== tokenStore.getSessionGeneration()) return
+    const refreshToken = tokenStore.getRefreshToken()
+    if (refreshToken) await request<void>({ method: 'POST', url: LOGOUT_PATH, data: { refreshToken } })
+  })().finally(() => {
+    if (session === tokenStore.getSessionGeneration()) tokenStore.clear()
+    signingOut = null
+  })
+  return signingOut
+}
 
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const config = error.config as RetriableConfig | undefined
     const status = error.response?.status
-    if (status === 401 && config && !config._retried && !isOpen(config.url)) {
+    const sameSession = config?._session === tokenStore.getSessionGeneration()
+    if (status === 401 && config && sameSession && !config._retried && !isOpen(config.url)) {
       config._retried = true
       try {
-        const token = await refreshAccessToken()
-        config.headers.Authorization = `Bearer ${token}`
+        if (config.url === LOGOUT_PATH) {
+          await rotateAccessToken()
+          config.data = { refreshToken: tokenStore.getRefreshToken() }
+        } else {
+          const current = tokenStore.getAccessToken()
+          if (signingOut || !current || config.headers.Authorization === 'Bearer ' + current) await refreshAccessToken()
+        }
         return api(config)
       } catch {
         /* rơi xuống trả lỗi gốc */
@@ -92,7 +128,7 @@ api.interceptors.response.use(
     }
     const apiError = toApiError(error)
     // Tổ chức bị SYS_ADMIN tạm ngưng: token còn hạn nhưng Gateway không cho đi tiếp, refresh cũng vô ích -> về trang đăng nhập.
-    if (apiError.status === 403 && apiError.code === ORGANIZATION_INACTIVE && tokenStore.getRefreshToken()) {
+    if (!signingOut && sameSession && apiError.status === 403 && apiError.code === ORGANIZATION_INACTIVE && tokenStore.getRefreshToken()) {
       endSession({ notice: MSG_ORG_INACTIVE })
     }
     return Promise.reject(apiError)
