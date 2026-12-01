@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TableCell, TableHead, TableRow } from '@/components/ui/table'
 import { toApiError } from '@/lib/api/errors'
-import { useDepartmentsByOrg, useOrganizations, type Department, type Organization } from '@/lib/api/org'
+import { useDepartments, useDepartmentsByOrg, useOrganizations, type Department, type Organization } from '@/lib/api/org'
 import type { Role } from '@/lib/api/types'
 import {
   departmentError,
@@ -312,6 +312,7 @@ export function UsersManager({
         open={addOpen}
         onOpenChange={setAddOpen}
         scope={scope}
+        ownOrgId={orgId}
         roles={roles}
         organizations={(orgs.data ?? []).filter((o) => o.active)}
         orgsError={orgs.error?.message}
@@ -347,7 +348,7 @@ export function UsersManager({
 
 // ---------- Thêm người dùng ----------
 
-type FieldName = 'email' | 'name' | 'password' | 'role' | 'orgId'
+type FieldName = 'email' | 'name' | 'password' | 'role' | 'orgId' | 'departmentId'
 
 /** Mật khẩu: 8–200 ký tự và tối đa 72 byte UTF-8 (giới hạn của bcrypt phía backend). */
 function checkPassword(pw: string) {
@@ -362,6 +363,7 @@ function AddUserDialog({
   open,
   onOpenChange,
   scope,
+  ownOrgId,
   roles,
   organizations,
   orgsError,
@@ -369,6 +371,7 @@ function AddUserDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   scope: UsersScope
+  ownOrgId?: string
   roles: Role[]
   /** chỉ tổ chức đang hoạt động (chỉ dùng ở phạm vi system) */
   organizations: Organization[]
@@ -381,6 +384,12 @@ function AddUserDialog({
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('USER')
   const [orgId, setOrgId] = useState(NO_ORG)
+  const [departmentId, setDepartmentId] = useState(NO_DEPARTMENT)
+  const departmentOrgId = isSystem ? (orgId === NO_ORG ? undefined : orgId) : ownOrgId
+  const departments = useDepartments(departmentOrgId ?? '', open && !!departmentOrgId)
+  const activeDepartments = (departments.data ?? []).filter(department => department.active)
+  const departmentUnavailable = departmentId !== NO_DEPARTMENT
+    && (departments.isError || !activeDepartments.some(department => department.id === departmentId))
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [general, setGeneral] = useState<string | null>(null)
 
@@ -390,6 +399,7 @@ function AddUserDialog({
     setPassword('')
     setRole('USER')
     setOrgId(NO_ORG)
+    setDepartmentId(NO_DEPARTMENT)
     setErrors({})
     setGeneral(null)
     create.reset()
@@ -412,6 +422,7 @@ function AddUserDialog({
     const pwError = checkPassword(password)
     if (pwError) local.password = pwError
     if (orgRequired) local.orgId = orgMessage
+    if (departmentUnavailable) local.departmentId = 'Hãy chọn phòng ban còn hoạt động hoặc bỏ lựa chọn.'
     setErrors(local)
     setGeneral(null)
     if (Object.keys(local).length > 0) return
@@ -424,6 +435,7 @@ function AddUserDialog({
         ...(name.trim() ? { name: name.trim() } : {}),
         // ORG_ADMIN: backend tự gán tổ chức của họ nên không gửi orgId
         ...(isSystem ? { orgId: orgId === NO_ORG ? null : orgId } : {}),
+        ...(departmentId === NO_DEPARTMENT ? {} : { departmentId }),
       },
       {
         onSuccess: () => {
@@ -435,6 +447,9 @@ function AddUserDialog({
           const apiErr = toApiError(err)
           if (apiErr.code === 'USER_EMAIL_TAKEN') {
             setErrors({ email: 'Email này đã có tài khoản.' })
+          } else if (apiErr.code === 'DEPARTMENT_NOT_FOUND' || apiErr.code === 'DEPARTMENT_INACTIVE') {
+            setErrors({ departmentId: departmentError(err).message })
+            void departments.refetch()
           } else if (isSystem && apiErr.code === 'AUTH_FORBIDDEN') {
             // Từ 15/10 backend chặn tạo thành viên cho tổ chức tạm ngưng / không tồn tại bằng 403
             setErrors({ orgId: 'Tổ chức này đang tạm ngưng hoặc không còn tồn tại. Chọn tổ chức khác hoặc bật lại tổ chức.' })
@@ -443,7 +458,7 @@ function AddUserDialog({
             let rest: string | null = null
             for (const [field, message] of Object.entries(apiErr.fieldErrors)) {
               const key = field.split('.').pop() as FieldName
-              if (key === 'email' || key === 'name' || key === 'password' || key === 'role' || key === 'orgId') {
+              if (key === 'email' || key === 'name' || key === 'password' || key === 'role' || key === 'orgId' || key === 'departmentId') {
                 mapped[key] = message
               } else rest = `${key}: ${message}`
             }
@@ -460,7 +475,7 @@ function AddUserDialog({
   const fieldClass = 'space-y-1.5'
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto">
         <form onSubmit={onSubmit} noValidate className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{isSystem ? 'Thêm người dùng' : 'Thêm nhân viên'}</DialogTitle>
@@ -536,7 +551,11 @@ function AddUserDialog({
           {isSystem && (
             <div className={fieldClass}>
               <Label htmlFor="new-org">Tổ chức</Label>
-              <Select value={orgId} onValueChange={setOrgId}>
+              <Select value={orgId} onValueChange={value => {
+                setOrgId(value)
+                setDepartmentId(NO_DEPARTMENT)
+                setErrors(previous => ({ ...previous, orgId: undefined, departmentId: undefined }))
+              }}>
                 <SelectTrigger id="new-org" className="w-full" aria-invalid={orgRequired || !!errors.orgId}>
                   <SelectValue />
                 </SelectTrigger>
@@ -559,6 +578,33 @@ function AddUserDialog({
                   {orgRequired ? orgMessage : errors.orgId}
                 </p>
               )}
+            </div>
+          )}
+
+          {departmentOrgId && (
+            <div className={fieldClass}>
+              <Label htmlFor="new-department">Phòng ban (không bắt buộc)</Label>
+              <Select value={departmentId} onValueChange={value => {
+                setDepartmentId(value)
+                setErrors(previous => ({ ...previous, departmentId: undefined }))
+              }} disabled={create.isPending || departments.isPending}>
+                <SelectTrigger id="new-department" className="w-full" aria-invalid={!!errors.departmentId || departmentUnavailable}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_DEPARTMENT}>{NO_DEPARTMENT_LABEL}</SelectItem>
+                  {activeDepartments.map(department => (
+                    <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {departments.isPending && <p role="status" className="text-sm text-muted-foreground">Đang tải phòng ban…</p>}
+              {departments.isError && (
+                <Button type="button" variant="outline" size="sm" onClick={() => void departments.refetch()}>
+                  Tải lại phòng ban
+                </Button>
+              )}
+              {errors.departmentId && <p role="alert" className="text-sm text-destructive">{errors.departmentId}</p>}
             </div>
           )}
 

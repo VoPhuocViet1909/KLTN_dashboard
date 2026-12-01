@@ -88,9 +88,10 @@ export function useOrganization(orgId: string) {
 }
 
 /** Backend trả mảng thuần (không phân trang). */
-export function useDepartments(orgId: string) {
+export function useDepartments(orgId: string, enabled = true) {
   return useQuery({
     queryKey: [...ORG_KEY, orgId, 'departments'],
+    enabled,
     queryFn: () => request<Department[]>({ url: `/organizations/${encodeURIComponent(orgId)}/departments` }),
   })
 }
