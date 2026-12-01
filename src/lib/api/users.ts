@@ -32,10 +32,10 @@ interface AuditEntry {
   action: 'CREATE' | 'SET_ROLE' | 'SET_DEPARTMENT' | 'SET_STATUS'
 }
 
-export function useAccountAudit(viewerId: string, page: number, action?: string) {
+export function useAccountAudit(viewerId: string, page: number, action?: string, targetId?: string) {
   return useQuery({
-    queryKey: [...USERS_KEY, 'audit', viewerId, page, action ?? null],
-    queryFn: () => request<Paged<AuditEntry>>({ url: '/users/audit', params: { page, size: USERS_PAGE_SIZE, action } }),
+    queryKey: [...USERS_KEY, 'audit', viewerId, page, action ?? null, targetId ?? null],
+    queryFn: () => request<Paged<AuditEntry>>({ url: '/users/audit', params: { page, size: USERS_PAGE_SIZE, action, targetId } }),
   })
 }
 
@@ -95,6 +95,7 @@ export interface NewUser {
   name?: string
   /** chỉ SYS_ADMIN gửi; với ORG_ADMIN backend tự gán tổ chức của họ nên không gửi */
   orgId?: string | null
+  departmentId?: string
 }
 export function useCreateUser() {
   const qc = useQueryClient()

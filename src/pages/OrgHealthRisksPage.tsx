@@ -25,7 +25,8 @@ function OrgHealthRisks({ orgId }: { orgId: string }) {
   const active = (departments.data ?? []).filter((d) => d.active)
   const results = useOrgHealthRisks(period, active.map((d) => d.id))
   const groups = [{ id: 'all', name: 'Toàn tổ chức' }, ...active.map((d) => ({ id: d.id, name: d.name }))]
-  const rows = results[0]?.data?.risks ?? results.find((r) => r.data?.status === 'OK')?.data?.risks ?? []
+  const minGroupSize = results[0]?.data?.minGroupSize
+  const rows = results.find((r) => r.data?.status === 'OK')?.data?.risks ?? []
 
   return (
     <div className="max-w-5xl space-y-8">
@@ -33,7 +34,7 @@ function OrgHealthRisks({ orgId }: { orgId: string }) {
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold">Nguy cơ sức khỏe của tổ chức</h1>
           <p className="text-sm text-muted-foreground">
-            Số người ở từng mức nguy cơ, tổng hợp ẩn danh. Nhóm dưới 3 người đủ dữ liệu không được hiển thị.
+            Số người ở từng mức nguy cơ, tổng hợp ẩn danh. {minGroupSize !== undefined && 'Nhóm dưới ' + minGroupSize + ' người đủ dữ liệu được ẩn.'}
           </p>
         </div>
         <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)}>
@@ -74,7 +75,7 @@ function OrgHealthRisks({ orgId }: { orgId: string }) {
               ))}
               {rows.length === 0 && (
                 <tr><td colSpan={groups.length + 1} className="p-8 text-center text-muted-foreground">
-                  Chưa có nhóm nào đủ 3 người có dữ liệu trong kỳ này.
+                  Chưa có nhóm đủ dữ liệu để hiển thị trong kỳ này.
                 </td></tr>
               )}
             </tbody>
@@ -90,7 +91,7 @@ function GroupHead({ name, data, failed }: { name: string; data?: OrgHealthRisks
     <th scope="col" className="p-4 font-medium">
       <div>{name}</div>
       <div className="text-xs font-normal text-muted-foreground">
-        {failed ? 'Lỗi tải' : data?.status === 'OK' ? `${data.groupSize} người đủ dữ liệu` : 'Dưới 3 người: ẩn'}
+        {failed ? 'Lỗi tải' : data?.status === 'OK' ? `${data.groupSize} người đủ dữ liệu` : data?.status === 'SUPPRESSED' ? 'Dưới ' + data.minGroupSize + ' người: ẩn' : 'Chưa có dữ liệu'}
       </div>
     </th>
   )
