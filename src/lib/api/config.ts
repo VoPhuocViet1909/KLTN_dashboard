@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/errors'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { mergeSetting } from '@/lib/chat'
 import { useRealtimeEvent } from '@/realtime/hooks'
 import { request } from './client'
 
@@ -37,10 +38,14 @@ export function useConfigRecommendations() {
   })
 }
 
+const getMyConfigDetails = () => request<ConfigDetails>({ url: '/config/me/details' })
+const putMyConfig = (body: ConfigValues, expectedVersion?: number) =>
+  request<ConfigValues>({ method: 'PUT', url: '/config/me', params: { expectedVersion }, data: body })
+
 export function useMyConfigDetails() {
   return useQuery({
     queryKey: DETAILS_QUERY_KEY,
-    queryFn: () => request<ConfigDetails>({ url: '/config/me/details' }),
+    queryFn: getMyConfigDetails,
   })
 }
 
@@ -55,18 +60,29 @@ export function useMyConfig() {
 export function useSaveMyConfig(expectedVersion?: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: ConfigValues) =>
-      request<ConfigValues>({ method: 'PUT', url: '/config/me', params: { expectedVersion }, data: body }),
+    mutationFn: (body: ConfigValues) => putMyConfig(body, expectedVersion),
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'RESOURCE_VERSION_CONFLICT') {
         void qc.invalidateQueries({ queryKey: DETAILS_QUERY_KEY })
       }
     },
-    onSuccess: async (effective) => {
-      qc.setQueryData(CONFIG_QUERY_KEY, effective)
-      await qc.invalidateQueries({ queryKey: DETAILS_QUERY_KEY })
-      await qc.invalidateQueries({ queryKey: SNAPSHOT_QUERY_KEY })
-    },
+    onSuccess: (effective) => refreshMyConfig(qc, effective),
+  })
+}
+
+async function refreshMyConfig(qc: QueryClient, effective: ConfigValues) {
+  qc.setQueryData(CONFIG_QUERY_KEY, effective)
+  await qc.invalidateQueries({ queryKey: DETAILS_QUERY_KEY })
+  await qc.invalidateQueries({ queryKey: SNAPSHOT_QUERY_KEY })
+}
+
+/** Người dùng đồng ý đề xuất của trợ lý: đọc bản mới nhất, gộp đúng một khóa, ghi lại (làm lại khi 409). */
+export function useApplyProposal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (proposal: { setting: string; value: number | boolean }) =>
+      mergeSetting(proposal, { details: getMyConfigDetails, put: putMyConfig }),
+    onSuccess: (effective) => refreshMyConfig(qc, effective),
   })
 }
 
