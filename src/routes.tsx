@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { AppLayout } from '@/layouts/AppLayout'
+import { ChatPage } from '@/pages/ChatPage'
 import { AdminOrganizationsPage } from '@/pages/AdminOrganizationsPage'
 import { AdminUsersPage } from '@/pages/AdminUsersPage'
 import { HabitsPage } from '@/pages/HabitsPage'
@@ -34,6 +35,7 @@ export function AppRoutes() {
           <Route path="settings" element={<SettingsPage />} />
           <Route path="progress" element={<ProgressPage />} />
           <Route path="health-risks" element={<HealthRisksPage />} />
+          <Route path="chat" element={<ChatPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
           <Route path="diagnostics" element={<DiagnosticsPage />} />
 
