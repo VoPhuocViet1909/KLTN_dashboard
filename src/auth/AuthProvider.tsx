@@ -4,6 +4,7 @@ import { authApi } from '@/lib/api/auth'
 import { onSessionExpired, refreshAccessToken, revokeCurrentSession } from '@/lib/api/client'
 import { ApiError, MSG_ORG_UNAVAILABLE, ORGANIZATION_INACTIVE, ORGANIZATION_UNAVAILABLE, toApiError } from '@/lib/api/errors'
 import { tokenStore } from '@/lib/api/tokenStore'
+import { clearChatStorage, sessionStore } from '@/lib/chat'
 import type { SessionUser } from '@/lib/api/types'
 import { disconnectRealtime } from '@/realtime/socket'
 import { AuthContext, type AuthStatus } from './context'
@@ -16,6 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<string | null>(null)
 
   const reset = useCallback(() => {
+    clearChatStorage(sessionStore())
     disconnectRealtime()
     queryClient.clear()
     setUser(null)
