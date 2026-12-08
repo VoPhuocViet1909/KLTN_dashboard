@@ -12,9 +12,10 @@ const labels = {
   SET_DEPARTMENT: 'Đặt phòng ban',
   ACCEPT_INVITE: 'Chấp nhận lời mời',
   SET_STATUS: 'Đặt trạng thái hoạt động',
+  REVOKE_SESSIONS: 'Buộc đăng xuất',
 }
 
-export function AccountAuditPanel({ viewerId }: { viewerId: string }) {
+export function AccountAuditPanel({ viewerId, system = false }: { viewerId: string; system?: boolean }) {
   const [page, setPage] = useState(0)
   const [action, setAction] = useState('ALL')
   const [targetId, setTargetId] = useState<string>()
@@ -31,7 +32,8 @@ export function AccountAuditPanel({ viewerId }: { viewerId: string }) {
         <SelectTrigger aria-label="Lọc theo thao tác" className="w-64"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="ALL">Tất cả thao tác</SelectItem>
-          {Object.entries(labels).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
+          {Object.entries(labels).filter(([key]) => system || key !== 'REVOKE_SESSIONS')
+            .map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
         </SelectContent>
       </Select>
       {targetId && (

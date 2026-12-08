@@ -56,8 +56,11 @@ const NAV: NavGroup[] = [
     title: 'Quản trị hệ thống',
     roles: ['SYS_ADMIN'],
     items: [
+      { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard },
       { to: '/admin/organizations', label: 'Tổ chức', icon: Building2 },
       { to: '/admin/users', label: 'Người dùng', icon: UsersRound },
+      { to: '/admin/audit', label: 'Nhật ký hệ thống', icon: History },
+      { to: '/admin/operations', label: 'Vận hành hệ thống', icon: Network },
     ],
   },
   {

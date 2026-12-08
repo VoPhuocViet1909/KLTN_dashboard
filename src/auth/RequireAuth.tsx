@@ -12,7 +12,9 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
   }
   if (status === 'anonymous') {
     // Hết phiên: sau khi đăng nhập quay về trang đang xem. Tự đăng xuất: không mang trang cũ sang người kế tiếp.
-    return <Navigate to="/login" replace state={loggedOut ? undefined : { from: location.pathname }} />
+    return <Navigate to="/login" replace state={loggedOut ? undefined : {
+      from: location.pathname + location.search + location.hash,
+    }} />
   }
   if (!hasRole(user, roles)) {
     return <Navigate to="/403" replace />

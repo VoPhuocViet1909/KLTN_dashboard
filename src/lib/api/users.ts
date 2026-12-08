@@ -29,7 +29,24 @@ interface AuditEntry {
   targetId: string
   orgId: string | null
   resultValue?: string | null
-  action: 'CREATE' | 'SET_ROLE' | 'SET_DEPARTMENT' | 'SET_STATUS' | 'ACCEPT_INVITE'
+  action: 'CREATE' | 'SET_ROLE' | 'SET_DEPARTMENT' | 'SET_STATUS' | 'ACCEPT_INVITE' | 'REVOKE_SESSIONS'
+}
+
+export function useUserSummary() {
+  return useQuery({
+    queryKey: [...USERS_KEY, 'summary'],
+    queryFn: () => request<{ total: number; enabled: number; disabled: number; withoutOrganization: number }>({
+      url: '/users/summary',
+    }),
+  })
+}
+
+export function useRevokeUserSessions() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => request<void>({ method: 'DELETE', url: `/users/${encodeURIComponent(id)}/sessions` }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...USERS_KEY, 'audit'] }),
+  })
 }
 
 export function useAccountAudit(viewerId: string, page: number, action?: string, targetId?: string) {
