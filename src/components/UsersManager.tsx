@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { CatalogAudit } from '@/components/OrganizationAudit'
 import { OrganizationInvitations } from '@/components/OrganizationInvitations'
@@ -23,6 +23,7 @@ import {
   useChangeRole,
   useCreateUser,
   useRefreshUsers,
+  useRevokeUserSessions,
   useSetUserDepartment,
   useSetUserStatus,
   useUsers,
@@ -64,6 +65,8 @@ export function UsersManager({
   const [lockTarget, setLockTarget] = useState<{ user: UserAccount; enable: boolean } | null>(null)
   const [departmentFilter, setDepartmentFilter] = useState(ALL_DEPARTMENTS)
   const [historyTarget, setHistoryTarget] = useState<UserAccount | null>(null)
+  const [logoutTarget, setLogoutTarget] = useState<UserAccount | null>(null)
+  const logoutTrigger = useRef<HTMLButtonElement>(null)
 
   const scopedDepartment = departmentFilter === ALL_DEPARTMENTS ? undefined : departmentFilter
   const users = useUsers(page, true, isSystem ? adminFilters.departmentId : scopedDepartment,
@@ -72,9 +75,10 @@ export function UsersManager({
   const changeRole = useChangeRole()
   const setStatus = useSetUserStatus()
   const setDepartment = useSetUserDepartment()
+  const revokeSessions = useRevokeUserSessions()
   const refresh = useRefreshUsers()
   const queryClient = useQueryClient()
-  const busy = changeRole.isPending || setStatus.isPending || setDepartment.isPending
+  const busy = changeRole.isPending || setStatus.isPending || setDepartment.isPending || revokeSessions.isPending
 
   // Phòng ban của các tổ chức có mặt trên trang (ORG_ADMIN: chỉ tổ chức của mình), chung cache với trang Phòng ban.
   const pageOrgIds = useMemo(() => {
@@ -156,6 +160,22 @@ export function UsersManager({
         onSettled: () => setLockTarget(null),
       },
     )
+  }
+
+  function confirmLogout() {
+    if (!logoutTarget || revokeSessions.isPending) return
+    revokeSessions.mutate(logoutTarget.id, {
+      onSuccess: () => {
+        toast.success('Đã thu hồi mọi phiên của tài khoản.')
+        setLogoutTarget(null)
+      },
+      onError: error => {
+        if (toApiError(error).code === 'USER_NOT_FOUND') {
+          setLogoutTarget(null)
+          onActionError(error)
+        }
+      },
+    })
   }
 
   return (
@@ -308,7 +328,7 @@ export function UsersManager({
               </TableCell>
               <TableCell>
                 {/* disabled button không nhận hover nên đặt title ở phần tử bọc */}
-                <span title={locked}>
+                <span title={locked} className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
@@ -317,6 +337,16 @@ export function UsersManager({
                   >
                     {u.enabled ? 'Khóa' : 'Mở khóa'}
                   </Button>
+                  {isSystem && !isSelf && <Button
+                    type="button" variant="outline" size="sm" className="min-h-11"
+                    disabled={busy} aria-label={`Buộc đăng xuất ${who}`}
+                    onClick={event => {
+                      logoutTrigger.current = event.currentTarget
+                      revokeSessions.reset()
+                      setLogoutTarget(u)
+                    }}>
+                    Buộc đăng xuất
+                  </Button>}
                 </span>
               </TableCell>
             </TableRow>
@@ -324,12 +354,36 @@ export function UsersManager({
         }}
       />
 
-      <AccountAuditPanel key={selfId} viewerId={selfId} />
-      <CatalogAudit key={scope + selfId} viewer={selfId} />
+      {!isSystem && <>
+        <AccountAuditPanel key={selfId} viewerId={selfId} />
+        <CatalogAudit key={scope + selfId} viewer={selfId} />
+      </>}
       <Dialog open={historyTarget !== null} onOpenChange={open => !open && setHistoryTarget(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader><DialogTitle>Lịch sử phòng ban của {historyTarget?.name || historyTarget?.email}</DialogTitle><DialogDescription>Thời điểm hiệu lực được lưu trên máy chủ khi chuyển phòng ban.</DialogDescription></DialogHeader>
           {historyTarget && <DepartmentHistoryPanel key={historyTarget.id} userId={historyTarget.id} departments={departmentsOf(historyTarget.orgId)} />}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={logoutTarget !== null} onOpenChange={open => { if (!open && !revokeSessions.isPending) setLogoutTarget(null) }}>
+        <DialogContent showCloseButton={false} onCloseAutoFocus={event => {
+          event.preventDefault()
+          logoutTrigger.current?.focus()
+        }}>
+          <DialogHeader>
+            <DialogTitle>Buộc đăng xuất tài khoản?</DialogTitle>
+            <DialogDescription>
+              {logoutTarget?.name || logoutTarget?.email} sẽ bị đăng xuất trên mọi thiết bị và có thể đăng nhập lại.
+            </DialogDescription>
+          </DialogHeader>
+          {revokeSessions.error && <p role="alert" className="text-sm text-destructive">
+            Không thu hồi được phiên: {revokeSessions.error.message}
+          </p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLogoutTarget(null)} disabled={revokeSessions.isPending}>Hủy</Button>
+            <Button variant="destructive" onClick={confirmLogout} disabled={revokeSessions.isPending}>
+              {revokeSessions.isPending ? 'Đang thu hồi…' : 'Buộc đăng xuất'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

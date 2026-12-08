@@ -6,6 +6,9 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { ChatPage } from '@/pages/ChatPage'
 import { AdminOrganizationsPage } from '@/pages/AdminOrganizationsPage'
 import { AdminUsersPage } from '@/pages/AdminUsersPage'
+import { AdminAuditPage } from '@/pages/AdminAuditPage'
+import { AdminOperationsPage } from '@/pages/AdminOperationsPage'
+import { AdminOverviewPage } from '@/pages/AdminOverviewPage'
 import { GuidePage } from '@/pages/GuidePage'
 import { HabitsPage } from '@/pages/HabitsPage'
 import { HealthRisksPage } from '@/pages/HealthRisksPage'
@@ -63,9 +66,12 @@ export function AppRoutes() {
 
           {/* Quản trị hệ thống – SYS_ADMIN */}
           <Route element={<RequireAuth roles={['SYS_ADMIN']} />}>
+            <Route path="admin" element={<AdminOverviewPage />} />
             <Route path="admin/organizations" element={<AdminOrganizationsPage />} />
             <Route path="admin/organizations/:orgId/departments" element={<AdminDepartmentsPage />} />
             <Route path="admin/users" element={<AdminUsersPage />} />
+            <Route path="admin/audit" element={<AdminAuditPage />} />
+            <Route path="admin/operations" element={<AdminOperationsPage />} />
           </Route>
 
           <Route path="403" element={<ForbiddenPage />} />
