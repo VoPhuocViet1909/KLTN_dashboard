@@ -97,13 +97,13 @@ function OrgDepartments({ orgId, system = false }: { orgId: string; system?: boo
       </div>
 
       <section className="rounded-xl border bg-background">
-        {!system && <NameCreateForm
+        <NameCreateForm
           id="new-department"
           label="Tên phòng ban mới"
           noun="phòng ban"
           submitLabel="Thêm phòng ban"
           onSubmit={addDepartment}
-        />}
+        />
 
         {departments.isPending ? (
           <div className="space-y-2 p-4">
@@ -141,27 +141,25 @@ function OrgDepartments({ orgId, system = false }: { orgId: string; system?: boo
                     ) : counts[i]?.isError ? '—' : (counts[i]?.data ?? '…')}
                   </TableCell>
                   <TableCell>
-                    {system ? <div className="flex flex-wrap items-center gap-2">
-                      <Button variant="ghost" size="sm" className="min-h-11" asChild>
-                        <Link to={`/admin/users?${new URLSearchParams({ orgId, departmentId: d.id })}`}
-                          aria-label={`Xem thành viên của phòng ban ${d.name}`}>Thành viên</Link>
-                      </Button>
-                      <RenameCatalogDialog name={d.name} noun="phòng ban" pending={rename.isPending}
-                        save={name => rename.mutateAsync({ id: d.id, name })} />
-                    </div> : d.active ? (
-                      <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => setStopTarget(d)}>
-                        Ngừng dùng
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={setStatus.isPending}
-                        onClick={() => changeStatus(d, true)}
-                      >
-                        Dùng lại
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {system && <>
+                        <Button variant="ghost" size="sm" className="min-h-11" asChild>
+                          <Link to={`/admin/users?${new URLSearchParams({ orgId, departmentId: d.id })}`}
+                            aria-label={`Xem thành viên của phòng ban ${d.name}`}>Thành viên</Link>
+                        </Button>
+                        <RenameCatalogDialog name={d.name} noun="phòng ban" pending={rename.isPending}
+                          save={name => rename.mutateAsync({ id: d.id, name })} />
+                      </>}
+                      {d.active ? (
+                        <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => setStopTarget(d)}>
+                          Ngừng dùng
+                        </Button>
+                      ) : (
+                        <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => changeStatus(d, true)}>
+                          Dùng lại
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
