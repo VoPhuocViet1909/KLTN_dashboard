@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { CatalogAudit } from '@/components/OrganizationAudit'
 import { OrganizationInvitations } from '@/components/OrganizationInvitations'
 import { AccountAuditPanel } from '@/components/AccountAuditPanel'
+import { AdminUserFilters } from '@/components/AdminUserFilters'
+import { SYSTEM_ROLES, useAdminUserFilters } from '@/lib/adminUserFilters'
 import { PagedTable } from '@/components/PagedTable'
 import { DepartmentHistoryPanel } from '@/components/DepartmentHistoryPanel'
 import { Badge } from '@/components/ui/badge'
@@ -34,14 +36,12 @@ import { NO_DEPARTMENT, NO_DEPARTMENT_LABEL } from '@/lib/orgHealth'
  *  - `org`: ORG_ADMIN, chỉ thấy người cùng tổ chức, không gán được SYS_ADMIN, không động được SYS_ADMIN.
  *  - `system`: SYS_ADMIN, thấy mọi người, có cột Tổ chức, gán được mọi vai trò, chọn tổ chức khi thêm.
  * Mọi thao tác trên chính mình đều bị vô hiệu (backend cũng trả 403).
- * Cột Phòng ban: ORG_ADMIN chọn/đổi được (chỉ phòng ban đang dùng) và lọc theo phòng ban; SYS_ADMIN chỉ xem
- * (nhiều tổ chức nên không có một bộ lọc chung).
+ * Phòng ban được chọn trong tổ chức hiện tại của từng tài khoản.
  */
 export type UsersScope = 'org' | 'system'
 
 const NO_ORG = 'NONE'
 const ALL_DEPARTMENTS = 'ALL'
-const SYSTEM_ROLES: Role[] = ['USER', 'ORG_ADMIN', 'SYS_ADMIN']
 
 export function UsersManager({
   scope,
@@ -56,13 +56,18 @@ export function UsersManager({
   orgId?: string
 }) {
   const isSystem = scope === 'system'
-  const [page, setPage] = useState(0)
+  const [orgPage, setOrgPage] = useState(0)
+  const adminFilters = useAdminUserFilters()
+  const page = isSystem ? adminFilters.page : orgPage
+  const setPage = isSystem ? adminFilters.setPage : setOrgPage
   const [addOpen, setAddOpen] = useState(false)
   const [lockTarget, setLockTarget] = useState<{ user: UserAccount; enable: boolean } | null>(null)
   const [departmentFilter, setDepartmentFilter] = useState(ALL_DEPARTMENTS)
   const [historyTarget, setHistoryTarget] = useState<UserAccount | null>(null)
 
-  const users = useUsers(page, true, departmentFilter === ALL_DEPARTMENTS ? undefined : departmentFilter)
+  const scopedDepartment = departmentFilter === ALL_DEPARTMENTS ? undefined : departmentFilter
+  const users = useUsers(page, true, isSystem ? adminFilters.departmentId : scopedDepartment,
+    isSystem ? adminFilters.filters : undefined)
   const orgs = useOrganizations(isSystem)
   const changeRole = useChangeRole()
   const setStatus = useSetUserStatus()
@@ -78,10 +83,8 @@ export function UsersManager({
     return [...ids]
   }, [orgId, users.data])
   const departmentQueries = useDepartmentsByOrg(pageOrgIds)
-  const departmentsOf = (id: string | null): Department[] | undefined => {
-    const i = id ? pageOrgIds.indexOf(id) : -1
-    return i < 0 ? undefined : departmentQueries[i]?.data
-  }
+  const departmentQueryFor = (id: string | null) => departmentQueries[id ? pageOrgIds.indexOf(id) : -1]
+  const departmentsOf = (id: string | null): Department[] | undefined => departmentQueryFor(id)?.data
   const filterDepartments = [...(departmentsOf(orgId ?? null) ?? [])].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'vi'),
   )
@@ -164,6 +167,18 @@ export function UsersManager({
 
       {!isSystem && orgId && <OrganizationInvitations orgId={orgId} />}
 
+      {isSystem && (
+        <>
+          <AdminUserFilters controls={adminFilters} organizations={orgs.data ?? []} />
+          {orgs.error && <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm text-destructive">Không tải được danh mục tổ chức: {orgs.error.message}</p>
+            <Button variant="outline" size="sm" onClick={() => void orgs.refetch()}>Tải lại tổ chức</Button>
+          </div>}
+          {page > 0 && users.data?.items.length === 0 &&
+            <Button variant="outline" onClick={() => setPage(0)}>Về trang đầu</Button>}
+        </>
+      )}
+
       {!isSystem && (
         <div className="flex items-center gap-2">
           <Label htmlFor="user-department-filter" className="text-muted-foreground">
@@ -200,7 +215,7 @@ export function UsersManager({
           departmentFilter !== ALL_DEPARTMENTS
             ? 'Phòng ban này chưa có nhân viên nào.'
             : isSystem
-              ? 'Chưa có người dùng nào.'
+              ? 'Không có người dùng phù hợp.'
               : 'Chưa có nhân viên nào.'
         }
         errorLabel={isSystem ? 'Không tải được danh sách người dùng' : 'Không tải được danh sách nhân viên'}
@@ -224,6 +239,7 @@ export function UsersManager({
               ? 'Quản lý tổ chức không được thao tác trên tài khoản quản trị hệ thống.'
               : undefined
           const who = u.name || u.email
+          const departmentQuery = departmentQueryFor(u.orgId)
           return (
             <TableRow key={u.id}>
               <TableCell className="whitespace-normal [overflow-wrap:anywhere]">
@@ -236,19 +252,21 @@ export function UsersManager({
                 </TableCell>
               )}
               <TableCell className={`whitespace-normal ${u.departmentId ? '' : 'text-muted-foreground'}`}>
-                {isSystem || locked || !u.orgId ? (
+                {locked || !u.orgId ? (
                   <span title={locked}>{departmentLabel(u)}</span>
                 ) : (
                   <Select
                     value={u.departmentId ?? NO_DEPARTMENT}
                     onValueChange={(v) => onChangeDepartment(u, v)}
-                    disabled={busy || departmentsOf(u.orgId) === undefined}
+                    disabled={busy || departmentsOf(u.orgId) === undefined || (isSystem && departmentQuery?.isError)}
                   >
                     <SelectTrigger size="sm" className="w-44" aria-label={`Đổi phòng ban của ${who}`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NO_DEPARTMENT}>{NO_DEPARTMENT_LABEL}</SelectItem>
+                      {isSystem && u.departmentId && !departmentsOf(u.orgId)?.some(d => d.id === u.departmentId) &&
+                        <SelectItem value={u.departmentId} disabled>Phòng ban không rõ</SelectItem>}
                       {(departmentsOf(u.orgId) ?? [])
                         // Chỉ phòng ban đang dùng; nếu người này đang ở phòng ban đã ngừng thì vẫn hiện để biết, không chọn lại được.
                         .filter((d) => d.active || d.id === u.departmentId)
@@ -261,6 +279,10 @@ export function UsersManager({
                     </SelectContent>
                   </Select>
                 )}
+                {isSystem && departmentQuery?.isError &&
+                  <Button type="button" variant="outline" size="sm" className="mt-1"
+                    aria-label={`Tải lại phòng ban của ${who}`}
+                    onClick={() => void departmentQuery.refetch()}>Lỗi tải phòng ban · thử lại</Button>}
                 <Button type="button" variant="ghost" className="min-h-11 mt-1" onClick={() => setHistoryTarget(u)} aria-label={`Lịch sử phòng ban của ${who}`}>Lịch sử phòng ban</Button>
               </TableCell>
               <TableCell>
