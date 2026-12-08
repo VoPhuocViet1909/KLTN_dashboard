@@ -111,37 +111,39 @@ export function AppLayout() {
   )
 
   return (
-    <div className="flex min-h-screen bg-surface text-foreground">
+    <div className="min-h-screen bg-surface text-foreground">
       <a href="#main-content" className="sr-only z-50 rounded-md bg-background p-3 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Đến nội dung chính</a>
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar lg:flex">
-        {navigation()}
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="mb-6 flex min-h-18 items-center justify-between gap-4 border-b bg-background px-4 py-3 sm:px-8">
-          <div className="flex items-center gap-3">
-            <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="size-11 shrink-0 lg:hidden" aria-label="Mở điều hướng"><Menu aria-hidden /></Button>
-              </DialogTrigger>
-              <DialogContent className="top-0 left-0 flex h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 sm:max-w-72" aria-describedby={undefined}>
-                <DialogTitle className="sr-only">Điều hướng chính</DialogTitle>
-                {navigation(() => setMenuOpen(false))}
-              </DialogContent>
-            </Dialog>
-            <span className="hidden text-sm font-medium sm:inline">Không gian làm việc</span>
-          </div>
-          <span className="flex items-center gap-1.5" role="status">
-            <span
-              className="size-2 rounded-full"
-              style={{ background: connected ? 'var(--primary)' : 'var(--status-offline)' }}
-              aria-hidden
-            />
-            <span className="text-xs text-muted-foreground">{connected ? 'Đang nhận dữ liệu trực tiếp' : 'Chưa kết nối trực tiếp'}</span>
-          </span>
-        </header>
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-12 outline-none sm:px-8">
-          <Outlet />
-        </main>
+      <div className="mx-auto flex min-h-screen max-w-[96rem]">
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar lg:flex">
+          {navigation()}
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="mb-6 flex min-h-18 items-center justify-between gap-4 border-b bg-background px-4 py-3 sm:px-8">
+            <div className="flex items-center gap-3">
+              <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="size-11 shrink-0 lg:hidden" aria-label="Mở điều hướng"><Menu aria-hidden /></Button>
+                </DialogTrigger>
+                <DialogContent className="top-0 left-0 flex h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 sm:max-w-72" aria-describedby={undefined}>
+                  <DialogTitle className="sr-only">Điều hướng chính</DialogTitle>
+                  {navigation(() => setMenuOpen(false))}
+                </DialogContent>
+              </Dialog>
+              <span className="hidden text-sm font-medium sm:inline">Không gian làm việc</span>
+            </div>
+            <span className="flex items-center gap-1.5" role="status">
+              <span
+                className="size-2 rounded-full"
+                style={{ background: connected ? 'var(--primary)' : 'var(--status-offline)' }}
+                aria-hidden
+              />
+              <span className="text-xs text-muted-foreground">{connected ? 'Đang nhận dữ liệu trực tiếp' : 'Chưa kết nối trực tiếp'}</span>
+            </span>
+          </header>
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-12 outline-none sm:px-8">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   )
