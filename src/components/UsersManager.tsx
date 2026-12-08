@@ -7,6 +7,7 @@ import { AccountAuditPanel } from '@/components/AccountAuditPanel'
 import { AdminUserFilters } from '@/components/AdminUserFilters'
 import { SYSTEM_ROLES, useAdminUserFilters } from '@/lib/adminUserFilters'
 import { PagedTable } from '@/components/PagedTable'
+import { UserDetailsDialog } from '@/components/UserDetailsDialog'
 import { DepartmentHistoryPanel } from '@/components/DepartmentHistoryPanel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -265,6 +266,7 @@ export function UsersManager({
               <TableCell className="whitespace-normal [overflow-wrap:anywhere]">
                 <div>{u.name || '—'}</div>
                 <div className="text-xs text-muted-foreground">{u.email}</div>
+                {isSystem && <UserDetailsDialog userId={u.id} label={who} />}
               </TableCell>
               {isSystem && (
                 <TableCell className={`whitespace-normal ${u.orgId ? '' : 'text-muted-foreground'}`}>
