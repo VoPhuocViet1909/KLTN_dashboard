@@ -1,6 +1,9 @@
 // Kiểm hàm thuần của trang Trợ lý sức khỏe (src/lib/chat.ts): node --experimental-strip-types dev/check-chat.mjs
 import assert from 'node:assert/strict'
-import { chatErrorMessage, historyOf, isValidProposal, mergeSetting, numberCitations, proposalText } from '../src/lib/chat.ts'
+import {
+  chatErrorMessage, chatStorageKey, clearChatStorage, historyOf, isValidProposal, loadExchanges, MAX_STORED_EXCHANGES,
+  mergeSetting, numberCitations, proposalText, saveExchanges,
+} from '../src/lib/chat.ts'
 
 // --- Trích dẫn
 const cite = (cardId, extra = {}) => ({ cardId, citation: `Nguồn ${cardId}`, ...extra })
@@ -78,4 +81,42 @@ assert.match(message(401), /đăng nhập lại/)
 assert.match(message(403), /chưa được phép/)
 assert.equal(message(403, 'ORGANIZATION_INACTIVE'), 'Tổ chức tạm ngưng')
 assert.match(message(500), /chưa sẵn sàng/)
-console.log('PASS: chat helpers (trích dẫn, lịch sử, đề xuất, gộp cấu hình, thông báo lỗi)')
+// --- Giữ hội thoại trong sessionStorage
+function fakeStore() {
+  const m = new Map()
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => void m.set(k, String(v)),
+    removeItem: (k) => void m.delete(k),
+    key: (i) => [...m.keys()][i] ?? null,
+    get length() { return m.size },
+  }
+}
+const ex = (n) => ({ question: `q${n}`, response: { answer: `a${n}`, citations: [], kind: 'answer', toolsUsed: [] } })
+const store = fakeStore()
+const keyA = chatStorageKey('user-a')
+const keyB = chatStorageKey('user-b')
+assert.deepEqual(loadExchanges(store, keyA), [], 'chưa có gì')
+assert.deepEqual(loadExchanges(null, keyA), [], 'không có storage')
+saveExchanges(store, keyA, [ex(1), ex(2)])
+assert.deepEqual(loadExchanges(store, keyA).map((e) => e.question), ['q1', 'q2'], 'tải lại trang vẫn còn')
+assert.deepEqual(loadExchanges(store, keyB), [], 'tài khoản khác không thấy')
+saveExchanges(store, keyA, Array.from({ length: 40 }, (_, i) => ex(i)))
+assert.equal(loadExchanges(store, keyA).length, MAX_STORED_EXCHANGES, 'chỉ giữ 30 lượt cuối')
+assert.equal(loadExchanges(store, keyA)[0].question, 'q10')
+saveExchanges(store, keyA, [])
+assert.equal(store.getItem(keyA), null, 'cuộc trò chuyện mới thì xóa khóa')
+store.setItem(keyA, '{hỏng')
+assert.deepEqual(loadExchanges(store, keyA), [], 'JSON hỏng thì bỏ qua')
+store.setItem(keyA, JSON.stringify([ex(1), { question: 1 }, { question: 'x', response: { answer: 'y' } }]))
+assert.deepEqual(loadExchanges(store, keyA).map((e) => e.question), ['q1'], 'bỏ lượt sai dạng')
+saveExchanges(store, keyB, [ex(3)])
+store.setItem('kltn.refresh', 'giữ nguyên')
+clearChatStorage(store)
+assert.equal(store.getItem(keyA), null)
+assert.equal(store.getItem(keyB), null, 'đăng xuất xóa hội thoại của mọi tài khoản trong tab')
+assert.equal(store.getItem('kltn.refresh'), 'giữ nguyên', 'không đụng khóa khác')
+const full = { ...fakeStore(), setItem: () => { throw new Error('QuotaExceededError') } }
+saveExchanges(full, keyA, [ex(1)])
+
+console.log('PASS: chat helpers (trích dẫn, lịch sử, đề xuất, gộp cấu hình, thông báo lỗi, giữ hội thoại)')

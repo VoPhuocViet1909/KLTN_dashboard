@@ -118,3 +118,73 @@ export function chatErrorMessage({ status, code, message }: { status: number; co
   if (status === 403) return code === 'ORGANIZATION_INACTIVE' ? message : 'Tài khoản của bạn chưa được phép dùng trợ lý.'
   return 'Trợ lý chưa sẵn sàng. Hãy thử lại sau ít phút.'
 }
+
+// ---------- Giữ hội thoại khi tải lại trang (sessionStorage: mất khi đóng tab; xóa khi đăng xuất) ----------
+
+const STORAGE_PREFIX = 'kltn.chat.v1:'
+/** Giữ tối đa 30 lượt hỏi đáp gần nhất; server vẫn chỉ nhận 6 lượt cuối làm ngữ cảnh. */
+export const MAX_STORED_EXCHANGES = 30
+
+/** Phần Storage cần dùng (sessionStorage thật, hoặc bản giả khi kiểm). */
+export type ChatStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
+
+/** Mỗi người dùng một khóa, để tài khoản khác đăng nhập cùng tab không thấy hội thoại cũ. */
+export function chatStorageKey(userId: string): string {
+  return STORAGE_PREFIX + userId
+}
+
+/** sessionStorage nếu trình duyệt cho dùng; null khi bị chặn (chế độ riêng tư, chính sách trình duyệt). */
+export function sessionStore(): ChatStore | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage
+  } catch {
+    return null
+  }
+}
+
+function isExchange(value: unknown): value is Exchange {
+  if (!value || typeof value !== 'object') return false
+  const { question, response } = value as { question?: unknown; response?: unknown }
+  if (typeof question !== 'string' || !response || typeof response !== 'object') return false
+  const r = response as { answer?: unknown; citations?: unknown; kind?: unknown }
+  return typeof r.answer === 'string' && Array.isArray(r.citations) && typeof r.kind === 'string'
+}
+
+/** Đọc hội thoại đã giữ; dữ liệu hỏng hoặc sai dạng thì bỏ qua (trả mảng rỗng hoặc chỉ các lượt hợp lệ). */
+export function loadExchanges(store: ChatStore | null, key: string): Exchange[] {
+  if (!store) return []
+  try {
+    const raw = store.getItem(key)
+    if (!raw) return []
+    const data: unknown = JSON.parse(raw)
+    return Array.isArray(data) ? data.filter(isExchange).slice(-MAX_STORED_EXCHANGES) : []
+  } catch {
+    return []
+  }
+}
+
+/** Ghi hội thoại; mảng rỗng thì xóa khóa. Bộ nhớ đầy hoặc bị chặn thì bỏ qua, trang vẫn chạy bình thường. */
+export function saveExchanges(store: ChatStore | null, key: string, exchanges: Exchange[]): void {
+  if (!store) return
+  try {
+    if (exchanges.length) store.setItem(key, JSON.stringify(exchanges.slice(-MAX_STORED_EXCHANGES)))
+    else store.removeItem(key)
+  } catch {
+    /* không lưu được thì thôi */
+  }
+}
+
+/** Xóa hội thoại của mọi tài khoản trong tab này (gọi khi đăng xuất hoặc hết phiên). */
+export function clearChatStorage(store: ChatStore | null): void {
+  if (!store) return
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i)
+      if (k?.startsWith(STORAGE_PREFIX)) keys.push(k)
+    }
+    keys.forEach((k) => store.removeItem(k))
+  } catch {
+    /* bỏ qua */
+  }
+}

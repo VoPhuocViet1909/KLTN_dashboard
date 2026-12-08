@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button'
 import { useApplyProposal } from '@/lib/api/config'
 import { toApiError } from '@/lib/api/errors'
 import { CHAT_MOCK, sendChat, type ChatProposal, type ChatRequest, type ChatResponse } from '@/lib/api/insights'
+import { useAuth } from '@/auth/context'
 import {
-  chatErrorMessage, historyOf, isValidProposal, MAX_MESSAGE, numberCitations, proposalText, type Exchange,
+  chatErrorMessage, chatStorageKey, historyOf, isValidProposal, loadExchanges, MAX_MESSAGE, numberCitations, proposalText,
+  saveExchanges, sessionStore, type Exchange,
 } from '@/lib/chat'
 
 const SUGGESTIONS = [
@@ -135,14 +137,21 @@ function Question({ text }: { text: string }) {
   )
 }
 
-/** Hội thoại chỉ nằm trong state (dữ liệu sức khỏe, không lưu trình duyệt); đổi `key` là bắt đầu lại. */
-function Conversation({ onReset }: { onReset: () => void }) {
-  const [exchanges, setExchanges] = useState<Exchange[]>([])
+/**
+ * Hội thoại nằm trong state và được chép vào sessionStorage để tải lại trang không mất ngữ cảnh
+ * (dữ liệu sức khỏe: không dùng localStorage, tự xóa khi đóng tab hoặc đăng xuất). Đổi `key` là bắt đầu lại.
+ */
+function Conversation({ storageKey, onReset }: { storageKey: string; onReset: () => void }) {
+  const [exchanges, setExchanges] = useState<Exchange[]>(() => loadExchanges(sessionStore(), storageKey))
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
   // gcTime 0: rời trang là bỏ luôn câu hỏi/câu trả lời khỏi bộ nhớ đệm của TanStack Query.
   const chat = useMutation({ mutationFn: (body: ChatRequest) => sendChat(body), gcTime: 0 })
+
+  useEffect(() => {
+    saveExchanges(sessionStore(), storageKey, exchanges)
+  }, [storageKey, exchanges])
 
   useEffect(() => {
     if (exchanges.length || chat.isPending) bottom.current?.scrollIntoView({ block: 'end' })
@@ -247,7 +256,13 @@ function Conversation({ onReset }: { onReset: () => void }) {
 }
 
 export function ChatPage() {
+  const { user } = useAuth()
   const [conversation, setConversation] = useState(0)
+  const storageKey = chatStorageKey(user?.id ?? 'anonymous')
+  const reset = () => {
+    saveExchanges(sessionStore(), storageKey, [])
+    setConversation((n) => n + 1)
+  }
   return (
     <div className="max-w-5xl space-y-6">
       <div className="space-y-1">
@@ -258,11 +273,11 @@ export function ChatPage() {
         <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
         <span>
           <strong className="font-medium">Thông tin tham khảo dựa trên nghiên cứu, không chẩn đoán, không thay thế bác sĩ.</strong>{' '}
-          Cuộc trò chuyện không được lưu trên trình duyệt: rời trang là mất.
+          Cuộc trò chuyện được giữ khi tải lại trang và tự xóa khi đóng tab hoặc đăng xuất.
         </span>
       </p>
       {CHAT_MOCK && <p className="text-sm font-medium">Đang dùng dữ liệu giả (VITE_CHAT_MOCK): câu trả lời không phải của trợ lý thật.</p>}
-      <Conversation key={conversation} onReset={() => setConversation((n) => n + 1)} />
+      <Conversation key={`${storageKey}:${conversation}`} storageKey={storageKey} onReset={reset} />
     </div>
   )
 }
