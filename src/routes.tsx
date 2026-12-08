@@ -18,12 +18,14 @@ import { OrgUsersPage } from '@/pages/OrgUsersPage'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ProgressPage } from '@/pages/ProgressPage'
+import { WelcomePage } from '@/pages/WelcomePage'
 import { WorkspacesPage } from '@/pages/WorkspacesPage'
 import { DiagnosticsPage } from '@/pages/DiagnosticsPage'
 
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/login" element={<LoginPage />} />
 
       <Route element={<RequireAuth />}>
