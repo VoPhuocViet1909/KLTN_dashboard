@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { CatalogAudit } from '@/components/OrganizationAudit'
+import { OrganizationInvitations } from '@/components/OrganizationInvitations'
 import { AccountAuditPanel } from '@/components/AccountAuditPanel'
 import { PagedTable } from '@/components/PagedTable'
 import { DepartmentHistoryPanel } from '@/components/DepartmentHistoryPanel'
@@ -160,6 +161,8 @@ export function UsersManager({
         <h1 className="text-2xl font-semibold">{title}</h1>
         <Button onClick={() => setAddOpen(true)}>{isSystem ? 'Thêm người dùng' : 'Thêm nhân viên'}</Button>
       </div>
+
+      {!isSystem && orgId && <OrganizationInvitations orgId={orgId} />}
 
       {!isSystem && (
         <div className="flex items-center gap-2">

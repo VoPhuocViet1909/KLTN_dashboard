@@ -1,3 +1,4 @@
+import { AccountActionPage } from '@/pages/AccountActionPage'
 import { Route, Routes } from 'react-router'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { AppLayout } from '@/layouts/AppLayout'
@@ -29,6 +30,11 @@ export function AppRoutes() {
       <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/huong-dan" element={<GuidePage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/auth/register" element={<AccountActionPage key="register" action="register" />} />
+      <Route path="/auth/forgot" element={<AccountActionPage key="forgot" action="forgot" />} />
+      <Route path="/auth/activate" element={<AccountActionPage key="activate" action="activate" />} />
+      <Route path="/auth/new-password" element={<AccountActionPage key="reset" action="reset" />} />
+      <Route path="/auth/join" element={<AccountActionPage key="join" action="join" />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>

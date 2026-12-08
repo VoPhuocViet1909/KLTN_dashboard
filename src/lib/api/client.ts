@@ -10,8 +10,9 @@ import type { TokenPair } from './types'
 export const api = axios.create({ baseURL: '/api/v1', timeout: 15_000 })
 
 // Các endpoint không cần token và không được kích hoạt refresh.
-const OPEN_PATHS = ['/auth/login', '/auth/refresh', '/auth/.well-known/jwks.json', '/health']
-const isOpen = (url = '') => OPEN_PATHS.some((p) => url.startsWith(p))
+const OPEN_PATHS = ['/auth/login', '/auth/refresh', '/auth/.well-known/jwks.json', '/health',
+  '/auth/register', '/auth/register/verify', '/auth/password/forgot', '/auth/password/reset']
+const isOpen = (url = '') => OPEN_PATHS.includes(url.split('?')[0])
 const LOGOUT_PATH = '/auth/logout'
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _session?: number }
 
@@ -33,7 +34,7 @@ let signingOut: Promise<void> | null = null
 type SessionEnd = { notice?: string }
 const sessionExpiredListeners = new Set<(end: SessionEnd) => void>()
 
-function endSession(end: SessionEnd = {}) {
+export function endSession(end: SessionEnd = {}) {
   tokenStore.clear()
   sessionExpiredListeners.forEach((fn) => fn(end))
 }
@@ -111,7 +112,7 @@ api.interceptors.response.use(
     const config = error.config as RetriableConfig | undefined
     const status = error.response?.status
     const sameSession = config?._session === tokenStore.getSessionGeneration()
-    if (status === 401 && config && sameSession && !config._retried && !isOpen(config.url)) {
+    if (status === 401 && error.response?.data?.code !== 'AUTH_INVALID_CREDENTIALS' && config && sameSession && !config._retried && !isOpen(config.url)) {
       config._retried = true
       try {
         if (config.url === LOGOUT_PATH) {

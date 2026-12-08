@@ -10,6 +10,7 @@ const labels = {
   CREATE: 'Tạo tài khoản',
   SET_ROLE: 'Đặt vai trò',
   SET_DEPARTMENT: 'Đặt phòng ban',
+  ACCEPT_INVITE: 'Chấp nhận lời mời',
   SET_STATUS: 'Đặt trạng thái hoạt động',
 }
 

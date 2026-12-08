@@ -160,7 +160,10 @@ export function LoginPage() {
           <Button asChild variant="link" className="min-h-11 px-0">
             <Link to="/huong-dan">Hướng dẫn sử dụng</Link>
           </Button>
-          <p className="text-xs leading-relaxed text-muted-foreground">Chưa có tài khoản? Liên hệ người quản lý tổ chức để được cấp quyền truy cập.</p>
+          <div className="flex flex-wrap gap-x-4">
+            <Button asChild variant="link" className="min-h-11 px-0"><Link to="/auth/register">Tạo tài khoản</Link></Button>
+            <Button asChild variant="link" className="min-h-11 px-0"><Link to="/auth/forgot">Quên mật khẩu?</Link></Button>
+          </div>
         </form>
       </div>
     </main>

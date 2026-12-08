@@ -29,7 +29,7 @@ interface AuditEntry {
   targetId: string
   orgId: string | null
   resultValue?: string | null
-  action: 'CREATE' | 'SET_ROLE' | 'SET_DEPARTMENT' | 'SET_STATUS'
+  action: 'CREATE' | 'SET_ROLE' | 'SET_DEPARTMENT' | 'SET_STATUS' | 'ACCEPT_INVITE'
 }
 
 export function useAccountAudit(viewerId: string, page: number, action?: string, targetId?: string) {
