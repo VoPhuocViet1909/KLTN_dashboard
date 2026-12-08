@@ -14,6 +14,8 @@ export function NameCreateForm({
   label,
   noun,
   submitLabel,
+  initialName = '',
+  pendingLabel = 'Đang thêm…',
   onSubmit,
 }: {
   id: string
@@ -21,9 +23,11 @@ export function NameCreateForm({
   /** "phòng ban", "tổ chức": dùng trong câu báo lỗi */
   noun: string
   submitLabel: string
+  initialName?: string
+  pendingLabel?: string
   onSubmit: (name: string) => Promise<string | null>
 }) {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialName)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -60,7 +64,7 @@ export function NameCreateForm({
           autoComplete="off"
         />
         <Button type="submit" disabled={pending}>
-          {pending ? 'Đang thêm…' : submitLabel}
+          {pending ? pendingLabel : submitLabel}
         </Button>
       </div>
       {error && (

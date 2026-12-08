@@ -12,6 +12,7 @@ import { formatDateTime } from '@/lib/time'
 const actions = {
   CREATE_ORGANIZATION: 'Tạo tổ chức', SET_ORGANIZATION_STATUS: 'Đặt trạng thái tổ chức',
   CREATE_DEPARTMENT: 'Tạo phòng ban', SET_DEPARTMENT_STATUS: 'Đặt trạng thái phòng ban',
+  RENAME_ORGANIZATION: 'Đổi tên tổ chức', RENAME_DEPARTMENT: 'Đổi tên phòng ban',
 }
 interface CatalogEntry {
   id: number; occurredAt: string; actorId: string; targetId: string; action: keyof typeof actions; active: boolean
@@ -28,7 +29,7 @@ export function CatalogAudit({ viewer }: { viewer: string }) {
     <h2 className="text-lg font-semibold">Nhật ký tổ chức và phòng ban</h2>
     <PagedTable query={query} page={page} onPage={setPage} emptyText="Chưa có thao tác tổ chức hoặc phòng ban."
       header={<TableRow><TableHead>Thời điểm</TableHead><TableHead>Người thực hiện</TableHead>
-        <TableHead>Thao tác</TableHead><TableHead>Mã đối tượng</TableHead><TableHead>Trạng thái đã đặt</TableHead></TableRow>}
+        <TableHead>Thao tác</TableHead><TableHead>Mã đối tượng</TableHead><TableHead>Trạng thái</TableHead></TableRow>}
       row={item => <TableRow key={item.id}><TableCell>{formatDateTime(item.occurredAt)}</TableCell>
         <TableCell>{displayUser(directory.data, item.actorId)}</TableCell><TableCell>{actions[item.action]}</TableCell>
         <TableCell className="break-all">{item.targetId}</TableCell>

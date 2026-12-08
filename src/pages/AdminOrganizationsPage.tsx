@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { NameCreateForm } from '@/components/NameCreateForm'
+import { RenameCatalogDialog } from '@/components/RenameCatalogDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,6 +13,7 @@ import {
   useCreateOrganization,
   useDepartmentCounts,
   useOrganizations,
+  useRenameOrganization,
   useSetOrganizationStatus,
   type Organization,
 } from '@/lib/api/org'
@@ -20,6 +23,7 @@ export function AdminOrganizationsPage() {
   const organizations = useOrganizations()
   const create = useCreateOrganization()
   const setStatus = useSetOrganizationStatus()
+  const rename = useRenameOrganization()
   const [stopTarget, setStopTarget] = useState<Organization | null>(null)
 
   // Đang hoạt động trước, sau đó theo tên (có dấu tiếng Việt).
@@ -109,9 +113,22 @@ export function AdminOrganizationsPage() {
                       <Badge variant="outline">{o.active ? 'Đang hoạt động' : 'Tạm ngưng'}</Badge>
                     </TableCell>
                     <TableCell className="tabular text-right">
-                      {count?.isPending ? '…' : count?.error ? '—' : count?.data}
+                      {count?.isPending ? '…' : count?.error ? (
+                        <Button variant="ghost" size="sm" onClick={() => void count.refetch()}
+                          aria-label={`Tải lại số phòng ban của ${o.name}`}>Lỗi tải · thử lại</Button>
+                      ) : count?.data}
                     </TableCell>
-                    <TableCell>
+                    <TableCell><div className="flex flex-wrap items-center gap-2">
+                      <Button variant="ghost" size="sm" className="min-h-11" asChild>
+                        <Link to={`/admin/users?orgId=${encodeURIComponent(o.id)}`}
+                          aria-label={`Xem thành viên của ${o.name}`}>Thành viên</Link>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="min-h-11" asChild>
+                        <Link to={`/admin/organizations/${encodeURIComponent(o.id)}/departments`}
+                          aria-label={`Xem phòng ban của ${o.name}`}>Phòng ban</Link>
+                      </Button>
+                      <RenameCatalogDialog name={o.name} noun="tổ chức" pending={rename.isPending}
+                        save={name => rename.mutateAsync({ id: o.id, name })} />
                       {o.active ? (
                         <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => setStopTarget(o)}>
                           Tạm ngưng
@@ -126,7 +143,7 @@ export function AdminOrganizationsPage() {
                           Bật lại
                         </Button>
                       )}
-                    </TableCell>
+                    </div></TableCell>
                   </TableRow>
                 )
               })}
