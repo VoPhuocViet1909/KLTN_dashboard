@@ -1,3 +1,4 @@
+import { MfaPage } from '@/pages/MfaPage'
 import { AccountActionPage } from '@/pages/AccountActionPage'
 import { Route, Routes } from 'react-router'
 import { RequireAuth } from '@/auth/RequireAuth'
@@ -34,6 +35,7 @@ export function AppRoutes() {
       <Route path="/auth/forgot" element={<AccountActionPage key="forgot" action="forgot" />} />
       <Route path="/auth/activate" element={<AccountActionPage key="activate" action="activate" />} />
       <Route path="/auth/new-password" element={<AccountActionPage key="reset" action="reset" />} />
+      <Route path="/auth/security" element={<MfaPage />} />
       <Route path="/auth/join" element={<AccountActionPage key="join" action="join" />} />
 
       <Route element={<RequireAuth />}>

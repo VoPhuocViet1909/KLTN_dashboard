@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { ChangePassword } from '@/components/ChangePassword'
 import { PersonalExport } from "@/components/PersonalExport"
 import { LoginSessions } from "@/components/LoginSessions"
@@ -39,6 +41,10 @@ export function SettingsPage() {
       clearDescription="Các tùy chỉnh sẽ quay về cấu hình tổ chức hoặc mặc định của ứng dụng. Cấu hình hiệu chỉnh camera được giữ nguyên."
     />
     <NotificationPolicyEditor />
+    <section aria-labelledby="two-factor-heading" className="max-w-3xl space-y-3 rounded-xl border bg-card p-5">
+      <h2 id="two-factor-heading" className="font-semibold">Xác thực hai bước</h2>
+      <Button asChild variant="outline" className="min-h-11"><Link to="/auth/security">Quản lý xác thực hai bước</Link></Button>
+    </section>
     <ChangePassword />
     <LoginSessions />
     {user && <PersonalExport key={user.id} owner={user.id} />}
