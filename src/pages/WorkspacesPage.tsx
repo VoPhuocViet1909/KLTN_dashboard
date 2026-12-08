@@ -9,6 +9,7 @@ import { formatDateTime } from '@/lib/time'
 import { useAuth } from '@/auth/context'
 import { useDeviceObservations } from '@/realtime/observations'
 import { OBSERVATION_LABEL } from '@/realtime/observation'
+import { WorkspaceSetupSection } from './WorkspaceSetupSection'
 
 const control = 'min-h-11 rounded-md border bg-background px-3 text-sm'
 const TYPES = { HOME: 'Ở nhà', OFFICE: 'Văn phòng', OTHER: 'Khác' }
@@ -50,6 +51,7 @@ export function WorkspacesPage() {
     <p role="status" aria-live="polite" className="text-sm">{message}</p>
     {error && <div role="alert" className="space-y-3"><p>Chưa tải đủ hồ sơ. Kiểm tra backend đã cập nhật rồi tải lại; không dùng danh sách thiếu để thay đổi thiết bị.</p><Button className="min-h-11" variant="outline" onClick={() => void qc.invalidateQueries({ queryKey: WORKSPACE_KEY })}>Tải lại danh sách</Button></div>}
     {(workspaces.isPending || devices.isPending || preferences.isPending) && <p role="status">Đang tải hồ sơ…</p>}
+    {!error && workspaces.data && devices.data && <WorkspaceSetupSection workspaces={workspaces.data} devices={devices.data} defaultDeviceKey={preferences.data?.defaultDeviceKey} />}
     <section className="rounded-xl border bg-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Chỗ làm việc</h2><Button className="min-h-11" disabled={busy || error || !workspaces.data} onClick={() => { setWorkspace({ workspaceId: crypto.randomUUID(), name: '', type: 'HOME', status: 'ACTIVE', version: 0 }); setDevice(null) }}>Thêm vị trí</Button></div>
       {workspace && <form className="space-y-3 rounded-lg border p-4" onSubmit={submitWorkspace}>
