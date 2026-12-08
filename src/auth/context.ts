@@ -10,7 +10,7 @@ export interface AuthContextValue {
   loggedOut: boolean
   /** Lý do bị đưa về trang đăng nhập ngoài ý muốn (tổ chức tạm ngưng…); null khi không có */
   notice: string | null
-  login: (email: string, password: string) => Promise<SessionUser>
+  login: (email: string, password: string, code?: string) => Promise<SessionUser>
   logout: () => Promise<void>
 }
 

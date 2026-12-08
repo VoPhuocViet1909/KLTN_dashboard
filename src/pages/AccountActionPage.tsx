@@ -27,6 +27,7 @@ export function AccountActionPage({ action }: { action: Action }) {
   const { pathname, search, hash } = useLocation()
   const navigate = useNavigate()
   const [token, setToken] = useState(() => readToken(hash))
+  const [factor, setFactor] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -61,7 +62,7 @@ export function AccountActionPage({ action }: { action: Action }) {
     setBusy(true)
     try {
       if (needsLogin) {
-        await auth.login(email, password)
+        await auth.login(email, password, factor ? String(data.get('code') ?? '').trim() : undefined)
         return
       }
       const body = emailOnly ? { email } : passwordForm ? { token, password, name: data.get('name') ?? undefined } : { token }
@@ -71,7 +72,14 @@ export function AccountActionPage({ action }: { action: Action }) {
       if (action === 'join') endSession({ notice: 'Đã tham gia tổ chức. Hãy đăng nhập lại để cập nhật quyền.' })
     } catch (cause) {
       const failure = toApiError(cause)
-      if (failure.code === 'AUTH_INVALID_EMAIL_ACTION') {
+      if (failure.code === 'AUTH_MFA_REQUIRED' || failure.code === 'AUTH_MFA_INVALID') {
+        setFactor(true)
+        setError(failure.code === 'AUTH_MFA_REQUIRED'
+          ? 'Nhập mã từ ứng dụng xác thực hoặc mã dự phòng.'
+          : 'Mã xác thực sai, hết hạn hoặc đã được dùng.')
+      } else if (failure.code === 'AUTH_MFA_RATE_LIMITED') {
+        setError('Bạn đã thử nhiều lần. Hãy đợi 5 phút.')
+      } else if (failure.code === 'AUTH_INVALID_EMAIL_ACTION') {
         setError(action === 'join'
           ? 'Link đã hết hiệu lực hoặc tài khoản không khớp với lời mời. Kiểm tra email nhận lời mời.'
           : 'Link không hợp lệ, đã hết hạn hoặc đã được dùng. Bạn có thể yêu cầu link mới.')
@@ -126,6 +134,11 @@ export function AccountActionPage({ action }: { action: Action }) {
             {passwordForm && <div className="space-y-1.5">
               <Label htmlFor="account-confirmation">Nhập lại mật khẩu mới</Label>
               <Input id="account-confirmation" name="confirmation" type="password" className="h-11" required autoComplete="new-password" />
+            </div>}
+            {needsLogin && factor && <div className="space-y-1.5">
+              <Label htmlFor="join-code">Mã xác thực hoặc mã dự phòng</Label>
+              <Input id="join-code" name="code" className="h-11" autoComplete="one-time-code"
+                autoCapitalize="none" spellCheck={false} maxLength={43} required />
             </div>}
             {action === 'join' && (needsLogin
               ? <p className="text-sm text-muted-foreground">Dùng tài khoản mang email nhận lời mời. Nếu chưa có, hãy tạo tài khoản rồi mở lại link.</p>

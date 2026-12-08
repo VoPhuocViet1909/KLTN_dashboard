@@ -68,8 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [reset],
   )
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await authApi.login(email, password)
+  const login = useCallback(async (email: string, password: string, code?: string) => {
+    const res = await authApi.login(email, password, code)
     tokenStore.startSession(res, res.user)
     setUser(res.user)
     setStatus('authenticated')

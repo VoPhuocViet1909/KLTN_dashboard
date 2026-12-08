@@ -19,6 +19,8 @@ export function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from || '/'
 
   const [email, setEmail] = useState('')
+  const [factor, setFactor] = useState(false)
+  const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<ApiError | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -36,10 +38,13 @@ export function LoginPage() {
     setSubmitting(true)
     setError(null)
     try {
-      await login(email, password)
+      await login(email, password, factor ? code.trim() : undefined)
       navigate(from, { replace: true })
     } catch (err) {
-      setError(toApiError(err))
+      const failure = toApiError(err)
+      setFactor(['AUTH_MFA_REQUIRED', 'AUTH_MFA_INVALID', 'AUTH_MFA_RATE_LIMITED'].includes(failure.code))
+      setCode('')
+      setError(failure)
     } finally {
       setSubmitting(false)
     }
@@ -47,7 +52,10 @@ export function LoginPage() {
 
   const fieldError = (f: string) => error?.fieldErrors[f]
   const formError =
-    error?.code === 'AUTH_INVALID_CREDENTIALS'
+    error?.code === 'AUTH_MFA_REQUIRED' ? 'Nhập mã từ ứng dụng xác thực hoặc mã dự phòng.'
+    : error?.code === 'AUTH_MFA_INVALID' ? 'Mã xác thực sai, hết hạn hoặc đã được dùng.'
+    : error?.code === 'AUTH_MFA_RATE_LIMITED' ? 'Bạn đã thử nhiều lần. Hãy đợi 5 phút.'
+    : error?.code === 'AUTH_INVALID_CREDENTIALS'
       ? // Backend dùng chung mã này cho sai mật khẩu, tài khoản bị khóa và tổ chức tạm ngưng nên không nói chắc được.
         'Email hoặc mật khẩu không đúng. Nếu bạn chắc đã nhập đúng, tài khoản có thể đã bị khóa hoặc tổ chức đang tạm ngưng.'
       : error && (error.status === 0 || error.status === 502 || error.status === 504)
@@ -141,6 +149,14 @@ export function LoginPage() {
             </div>
             {fieldError('password') && <p id="password-error" role="alert" className="text-sm text-destructive">{fieldError('password')}</p>}
           </div>
+
+          {factor && <div className="space-y-1.5">
+            <Label htmlFor="verification-code">Mã xác thực hoặc mã dự phòng</Label>
+            <Input id="verification-code" type="text" className="h-11" autoComplete="one-time-code"
+              autoCapitalize="none" spellCheck={false} required maxLength={43} value={code}
+              aria-invalid={error?.code === 'AUTH_MFA_REQUIRED' || error?.code === 'AUTH_MFA_INVALID'}
+              onChange={event => setCode(event.target.value)} />
+          </div>}
 
           {notice && !formError && (
             <p role="alert" className="text-sm text-destructive">

@@ -112,7 +112,9 @@ api.interceptors.response.use(
     const config = error.config as RetriableConfig | undefined
     const status = error.response?.status
     const sameSession = config?._session === tokenStore.getSessionGeneration()
-    if (status === 401 && error.response?.data?.code !== 'AUTH_INVALID_CREDENTIALS' && config && sameSession && !config._retried && !isOpen(config.url)) {
+    const code = error.response?.data?.code
+    const credentialFailure = code === 'AUTH_INVALID_CREDENTIALS' || code === 'AUTH_MFA_INVALID' || code === 'AUTH_MFA_REQUIRED'
+    if (status === 401 && !credentialFailure && config && sameSession && !config._retried && !isOpen(config.url)) {
       config._retried = true
       try {
         if (config.url === LOGOUT_PATH) {
