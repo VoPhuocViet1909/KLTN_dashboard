@@ -69,17 +69,18 @@ export function PagedTable<T>({
           <TableBody>{data.items.map(row)}</TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-between gap-4 border-t px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
         <p className="tabular text-sm text-muted-foreground" aria-live="polite">
           Trang {page + 1} / {pages} · tổng {data.total.toLocaleString('vi-VN')}
         </p>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 0 || isPlaceholderData} onClick={() => onPage(page - 1)}>
+          <Button variant="outline" size="sm" className="min-h-11" disabled={page <= 0 || isPlaceholderData} onClick={() => onPage(page - 1)}>
             Trước
           </Button>
           <Button
             variant="outline"
             size="sm"
+            className="min-h-11"
             disabled={page + 1 >= pages || isPlaceholderData}
             onClick={() => onPage(page + 1)}
           >

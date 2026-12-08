@@ -9,6 +9,7 @@ export function AlertBreakdown({ alerts }: { alerts: Record<string, number> }) {
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1])
   const max = Math.max(1, ...rows.map(([, n]) => n))
+  const countWidth = String(max).length
   const total = rows.reduce((a, [, n]) => a + n, 0)
 
   if (rows.length === 0) {
@@ -20,16 +21,17 @@ export function AlertBreakdown({ alerts }: { alerts: Record<string, number> }) {
       {rows.map(([type, n]) => (
         <li
           key={type}
-          className="grid grid-cols-[minmax(9rem,12rem)_1fr] items-center gap-3 text-sm"
+          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 text-sm"
           title={`${alertLabel(type)}: ${n} lần (${Math.round((n / total) * 100)}%)`}
         >
-          <span className="truncate text-muted-foreground">{alertLabel(type)}</span>
-          <span className="flex items-center gap-2">
+          <span className="text-muted-foreground [overflow-wrap:anywhere]">{alertLabel(type)}</span>
+          <span className="tabular flex min-w-0 items-center gap-2 font-medium">
             <span
               className="h-3 rounded-r-[4px] bg-chart-1"
-              style={{ width: `${(n / max) * 85}%`, minWidth: 4 }}
+              style={{ width: `calc((100% - ${countWidth}ch - 0.5rem) * ${n / max})`, minWidth: 4 }}
+              aria-hidden
             />
-            <span className="tabular shrink-0 font-medium">{n}</span>
+            <span className="shrink-0">{n}</span>
           </span>
         </li>
       ))}
