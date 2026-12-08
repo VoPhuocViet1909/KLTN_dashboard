@@ -76,9 +76,9 @@ function OrgOverview({ orgId }: { orgId: string }) {
   const hasHeat = cells.some((c) => c.meanScore !== null)
 
   return (
-    <div className="max-w-5xl space-y-8">
+    <div className="@container min-w-0 space-y-6 lg:space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Tổng quan tổ chức</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">Tổng quan tổ chức</h1>
         <Tabs
           value={String(days)}
           onValueChange={(v) => {
@@ -86,9 +86,9 @@ function OrgOverview({ orgId }: { orgId: string }) {
             setPage(0)
           }}
         >
-          <TabsList aria-label="Khoảng thời gian">
+          <TabsList aria-label="Khoảng thời gian" className="group-data-horizontal/tabs:h-auto">
             {RANGES.map((r) => (
-              <TabsTrigger key={r.days} value={String(r.days)}>
+              <TabsTrigger key={r.days} value={String(r.days)} className="min-h-11 px-3">
                 {r.label}
               </TabsTrigger>
             ))}
@@ -96,7 +96,36 @@ function OrgOverview({ orgId }: { orgId: string }) {
         </Tabs>
       </div>
 
-      <section className="space-y-4 rounded-xl border bg-background p-6" aria-labelledby="org-live-camera-title">
+      <section className="rounded-xl border bg-background p-4 sm:p-6">
+        {summary.isPending ? (
+          <Skeleton className="h-24 w-full" />
+        ) : summary.error ? (
+          <p className="text-sm text-destructive">Không tải được số liệu: {summary.error.message}</p>
+        ) : s ? (
+          <dl className="grid grid-cols-2 gap-4 text-sm @3xl:grid-cols-4 @3xl:gap-6">
+            <div>
+              <dt className="text-muted-foreground">Điểm tư thế trung bình cả tổ chức</dt>
+              <dd className="tabular mt-1 text-3xl font-semibold leading-none sm:text-5xl">
+                {s.meanScore === null ? '—' : Math.round(s.meanScore)}
+                <span className="ml-1 text-sm font-normal text-muted-foreground sm:text-lg">/100</span>
+              </dd>
+            </div>
+            <Fact
+              label="Thời gian ngồi sai"
+              value={badShare === null ? '—' : `${badShare}%`}
+              hint={`${Math.round(s.badMinutes)} / ${Math.round(s.presenceMinutes)} phút`}
+            />
+            <Fact
+              label="Cảnh báo"
+              value={String(sumAlerts(s.alerts))}
+              hint={topAlert ? `nhiều nhất: ${alertLabel(topAlert[0])}` : undefined}
+            />
+            <Fact label="Thời gian có mặt" value={formatMinutes(s.presenceMinutes)} />
+          </dl>
+        ) : null}
+      </section>
+
+      <section className="space-y-4 rounded-xl border bg-background p-4 sm:p-6" aria-labelledby="org-live-camera-title">
         <div className="space-y-1">
           <h2 id="org-live-camera-title" className="font-medium">Camera trực tiếp</h2>
           <p className="text-sm text-muted-foreground">Bạn chỉ xem được khi nhân viên bật chia sẻ với quản trị viên tổ chức trên ứng dụng desktop.</p>
@@ -119,47 +148,16 @@ function OrgOverview({ orgId }: { orgId: string }) {
         )}
       </section>
 
-      <section className="rounded-xl border bg-background p-6">
-        {summary.isPending ? (
-          <Skeleton className="h-24 w-full" />
-        ) : summary.error ? (
-          <p className="text-sm text-destructive">Không tải được số liệu: {summary.error.message}</p>
-        ) : s ? (
-          <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-            <div>
-              <h2 className="text-sm text-muted-foreground">Điểm tư thế trung bình cả tổ chức</h2>
-              <p className="tabular mt-1 text-5xl font-semibold leading-none">
-                {s.meanScore === null ? '—' : Math.round(s.meanScore)}
-                <span className="ml-1 text-lg font-normal text-muted-foreground">/100</span>
-              </p>
-            </div>
-            <dl className="grid flex-1 grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-              <Fact
-                label="Thời gian ngồi sai"
-                value={badShare === null ? '—' : `${badShare}%`}
-                hint={`${Math.round(s.badMinutes)} / ${Math.round(s.presenceMinutes)} phút`}
-              />
-              <Fact
-                label="Cảnh báo"
-                value={String(sumAlerts(s.alerts))}
-                hint={topAlert ? `nhiều nhất: ${alertLabel(topAlert[0])}` : undefined}
-              />
-              <Fact label="Thời gian có mặt" value={formatMinutes(s.presenceMinutes)} />
-            </dl>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-3">
+      <section className="grid gap-4 @3xl:grid-cols-2">
+        <div className="min-w-0 space-y-3">
           <h2 className="font-medium">Điểm tư thế theo ngày</h2>
-          <div className="rounded-xl border bg-background p-4">
+          <div className="overflow-x-clip rounded-xl border bg-background p-4">
             <TrendBody series={series} days={days} metric="score" />
           </div>
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <h2 className="font-medium">Phút ngồi sai theo ngày</h2>
-          <div className="rounded-xl border bg-background p-4">
+          <div className="overflow-x-clip rounded-xl border bg-background p-4">
             <TrendBody series={series} days={days} metric="badMinutes" />
           </div>
         </div>
@@ -167,7 +165,7 @@ function OrgOverview({ orgId }: { orgId: string }) {
 
       <section className="space-y-3">
         <h2 className="font-medium">Giờ nào trong tuần cả tổ chức ngồi kém</h2>
-        <div className="rounded-xl border bg-background p-6">
+        <div className="rounded-xl border bg-background p-4 sm:p-6">
           {heatmap.isPending ? (
             <Skeleton className="h-72 w-full" />
           ) : heatmap.error ? (
@@ -189,7 +187,7 @@ function OrgOverview({ orgId }: { orgId: string }) {
 
       <section className="space-y-3">
         <h2 className="font-medium">Đối chiếu theo phòng ban hiện tại</h2>
-        <div className="rounded-xl border bg-background p-6">
+        <div className="rounded-xl border bg-background p-4 sm:p-6">
           <DepartmentComparison
             members={members.data}
             directory={directory.data}
@@ -202,46 +200,48 @@ function OrgOverview({ orgId }: { orgId: string }) {
 
       <HistoricalDepartmentReport departments={departments.data} />
 
-      <section className="space-y-3">
-        <h2 className="font-medium">Ai đang ngồi sai lúc này</h2>
-        <div className="rounded-xl border bg-background p-6">
-          {deviceList.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có máy nào đang gửi dữ liệu.</p>
-          ) : (
-            <div className="space-y-5">
-              <ul className="flex flex-wrap gap-x-8 gap-y-3">
-                {STATES.map((st) => (
-                  <li key={st} className="flex items-center gap-2">
-                    <ObservationBadge state={st} />
-                    <span className="tabular text-sm text-muted-foreground">{countOf(st)} máy</span>
-                  </li>
-                ))}
-              </ul>
-              {bad.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Chưa có quan sát ngồi sai còn hạn trong các thiết bị đã nhận.</p>
-              ) : (
-                <ul className="divide-y text-sm">
-                  {bad.map((d) => (
-                    <li key={`${d.userId}/${d.deviceId}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
-                      <span className="font-medium">{nameOf(d.userId)}</span>
-                      <span>{alertLabel(d.alertType)}</span>
-                      <span className="tabular text-xs text-muted-foreground">{formatDateTime(d.ts)}</span>
+      <div className="grid gap-4 @3xl:grid-cols-2">
+        <section className="flex min-w-0 flex-col gap-3">
+          <h2 className="font-medium">Ai đang ngồi sai lúc này</h2>
+          <div className="flex-1 rounded-xl border bg-background p-4 sm:p-6">
+            {deviceList.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Chưa có máy nào đang gửi dữ liệu.</p>
+            ) : (
+              <div className="space-y-5">
+                <ul className="flex flex-wrap gap-x-8 gap-y-3">
+                  {STATES.map((st) => (
+                    <li key={st} className="flex items-center gap-2">
+                      <ObservationBadge state={st} />
+                      <span className="tabular text-sm text-muted-foreground">{countOf(st)} máy</span>
                     </li>
                   ))}
                 </ul>
-              )}
-              <p className="text-xs text-muted-foreground">Tính từ lúc bạn mở trang này.</p>
-            </div>
-          )}
-        </div>
-      </section>
+                {bad.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Chưa có quan sát ngồi sai còn hạn trong các thiết bị đã nhận.</p>
+                ) : (
+                  <ul className="divide-y text-sm">
+                    {bad.map((d) => (
+                      <li key={`${d.userId}/${d.deviceId}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                        <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{nameOf(d.userId)}</span>
+                        <span>{alertLabel(d.alertType)}</span>
+                        <span className="tabular text-xs text-muted-foreground">{formatDateTime(d.ts)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-xs text-muted-foreground">Tính từ lúc bạn mở trang này.</p>
+              </div>
+            )}
+          </div>
+        </section>
 
-      <section className="space-y-3">
-        <h2 className="font-medium">Cảnh báo theo loại</h2>
-        <div className="rounded-xl border bg-background p-6">
-          {s ? <AlertBreakdown alerts={s.alerts} /> : <Skeleton className="h-20 w-full" />}
-        </div>
-      </section>
+        <section className="flex min-w-0 flex-col gap-3">
+          <h2 className="font-medium">Cảnh báo theo loại</h2>
+          <div className="flex-1 rounded-xl border bg-background p-4 sm:p-6">
+            {s ? <AlertBreakdown alerts={s.alerts} /> : <Skeleton className="h-20 w-full" />}
+          </div>
+        </section>
+      </div>
 
       <section className="space-y-3">
         <h2 className="font-medium">Cảnh báo gần đây</h2>
@@ -263,7 +263,7 @@ function OrgOverview({ orgId }: { orgId: string }) {
           row={(a: AlertItem) => (
             <TableRow key={`${a.userId}|${a.sessionId}|${a.deviceId}|${a.alertType}|${a.startedAt}`}>
               <TableCell className="tabular">{formatDateTime(a.startedAt)}</TableCell>
-              <TableCell>{nameOf(a.userId)}</TableCell>
+              <TableCell className="min-w-28 whitespace-normal [overflow-wrap:anywhere]">{nameOf(a.userId)}</TableCell>
               <TableCell>{alertLabel(a.alertType)}</TableCell>
               <TableCell className="tabular text-right">{formatDuration(a.durationSec)}</TableCell>
               <TableCell>

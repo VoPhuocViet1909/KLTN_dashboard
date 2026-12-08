@@ -5,7 +5,7 @@ export function Fact({ label, value, hint }: { label: string; value: string; hin
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular mt-1 text-xl font-semibold">{value}</dd>
       {hint && (
-        <dd className="truncate text-xs text-muted-foreground" title={hint}>
+        <dd className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {hint}
         </dd>
       )}
