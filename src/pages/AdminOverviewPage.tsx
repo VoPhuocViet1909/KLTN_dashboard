@@ -20,10 +20,10 @@ export function AdminOverviewPage() {
               <p role="alert" className="text-sm text-destructive">Không tải được số liệu tài khoản: {users.error.message}</p>
               <Button variant="outline" onClick={() => void users.refetch()}>Tải lại số liệu tài khoản</Button>
             </> : <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-              <Fact label="Tổng tài khoản" value={count(users.data.total)} />
-              <Fact label="Đang hoạt động" value={count(users.data.enabled)} />
-              <Fact label="Đã khóa" value={count(users.data.disabled)} />
-              <Fact label="Không thuộc tổ chức" value={count(users.data.withoutOrganization)} />
+              <Fact label="Tổng tài khoản" value={count(users.data.total)} to="/admin/users" />
+              <Fact label="Tài khoản đang hoạt động" value={count(users.data.enabled)} to="/admin/users?enabled=true" />
+              <Fact label="Tài khoản đã khóa" value={count(users.data.disabled)} to="/admin/users?enabled=false" />
+              <Fact label="Không thuộc tổ chức" value={count(users.data.withoutOrganization)} to="/admin/users?unassigned=true" />
             </dl>}
           <Button asChild variant="outline" className="min-h-11"><Link to="/admin/users">Quản lý người dùng</Link></Button>
         </section>
@@ -34,9 +34,11 @@ export function AdminOverviewPage() {
               <p role="alert" className="text-sm text-destructive">Không tải được số liệu tổ chức: {organizations.error.message}</p>
               <Button variant="outline" onClick={() => void organizations.refetch()}>Tải lại số liệu tổ chức</Button>
             </> : <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-              <Fact label="Tổng tổ chức" value={count(organizations.data.length)} />
-              <Fact label="Đang hoạt động" value={count(organizations.data.filter(org => org.active).length)} />
-              <Fact label="Tạm ngưng" value={count(organizations.data.filter(org => !org.active).length)} />
+              <Fact label="Tổng tổ chức" value={count(organizations.data.length)} to="/admin/organizations" />
+              <Fact label="Tổ chức đang hoạt động" value={count(organizations.data.filter(org => org.active).length)}
+                to="/admin/organizations?active=true" />
+              <Fact label="Tổ chức tạm ngưng" value={count(organizations.data.filter(org => !org.active).length)}
+                to="/admin/organizations?active=false" />
             </dl>}
           <Button asChild variant="outline" className="min-h-11"><Link to="/admin/organizations">Quản lý tổ chức</Link></Button>
         </section>
