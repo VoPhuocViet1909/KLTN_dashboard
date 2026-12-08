@@ -39,13 +39,21 @@ export function useAccountAudit(viewerId: string, page: number, action?: string,
   })
 }
 
-/** `departmentId`: chỉ lấy thành viên của phòng ban đó (backend lọc, tổng `total` cũng theo bộ lọc). */
-export function useUsers(page: number, enabled = true, departmentId?: string) {
+export interface UserFilters {
+  q?: string
+  orgId?: string
+  role?: Role
+  enabled?: boolean
+  unassigned?: true
+}
+
+/** Backend áp bộ lọc cho cả danh sách và tổng số. */
+export function useUsers(page: number, enabled = true, departmentId?: string, filters?: UserFilters) {
   return useQuery({
-    queryKey: [...USERS_KEY, 'list', page, departmentId ?? null],
+    queryKey: [...USERS_KEY, 'list', page, departmentId ?? null, filters ?? null],
     queryFn: () =>
-      request<Paged<UserAccount>>({ url: '/users', params: { page, size: USERS_PAGE_SIZE, departmentId } }),
-    placeholderData: keepPreviousData,
+      request<Paged<UserAccount>>({ url: '/users', params: { page, size: USERS_PAGE_SIZE, departmentId, ...filters } }),
+    placeholderData: filters ? undefined : keepPreviousData,
     enabled,
   })
 }
