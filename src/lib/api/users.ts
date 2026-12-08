@@ -75,6 +75,14 @@ export function useUsers(page: number, enabled = true, departmentId?: string, fi
   })
 }
 
+export function useUserDetails(id: string) {
+  return useQuery({
+    queryKey: [...USERS_KEY, 'detail', id],
+    queryFn: () => request<UserAccount>({ url: `/users/${encodeURIComponent(id)}` }),
+    refetchOnMount: 'always',
+  })
+}
+
 /** Số nhân viên của từng phòng ban (`total` của GET /users?departmentId=…&size=1), cùng thứ tự với `departmentIds`. */
 export function useDepartmentMemberCounts(departmentIds: string[]) {
   return useQueries({
