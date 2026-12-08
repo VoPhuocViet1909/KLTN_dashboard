@@ -37,6 +37,11 @@ python replay.py seed --base http://127.0.0.1:8080 --email demo@kltn.local --pas
 (ORG_ADMIN: `admin@kltn.local` / `123456`). Mock chưa có `/auth/me`, `/users`, `/organizations` và Socket.IO,
 nên console có vài lỗi 404 và góc trên hiện "Mất kết nối realtime" – bình thường.
 
+Khi preview với mock server, có thể đặt `VITE_MOCK_LOGIN_EMAIL` và `VITE_MOCK_LOGIN_PASSWORD` trong
+`.env.local` bằng thông tin tài khoản mẫu ở trên rồi khởi động lại Vite. Trang đăng nhập sẽ hiện
+hai giá trị và nút **Điền tài khoản demo**. Chỉ dùng biến này cho tài khoản mock vì ai mở preview
+cũng thấy thông tin đăng nhập. Bản build production bỏ qua cả hai biến.
+
 **Với backend thật:** `docker compose up` trong repo backend (Gateway ở `localhost:8080`), bật
 `AUTH_SEED_DEMO=true` để có tài khoản thử.
 

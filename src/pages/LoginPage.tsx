@@ -8,6 +8,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, toApiError } from '@/lib/api/errors'
 
+const mockLoginEmail = import.meta.env.DEV ? import.meta.env.VITE_MOCK_LOGIN_EMAIL : undefined
+const mockLoginPassword = import.meta.env.DEV ? import.meta.env.VITE_MOCK_LOGIN_PASSWORD : undefined
+
 export function LoginPage() {
   const { status, login, notice } = useAuth()
   const navigate = useNavigate()
@@ -75,6 +78,30 @@ export function LoginPage() {
             <h1 className="text-2xl font-semibold">Đăng nhập</h1>
             <p className="text-sm leading-relaxed text-muted-foreground">Xem lại thói quen ngồi và những thay đổi của bạn theo thời gian.</p>
           </div>
+          {mockLoginEmail && mockLoginPassword && (
+            <div className="space-y-2 rounded-lg border bg-accent/40 p-3 text-sm">
+              <p className="font-medium">Tài khoản demo · Dữ liệu mẫu</p>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+                <dt className="text-muted-foreground">Email</dt>
+                <dd className="break-all font-medium">{mockLoginEmail}</dd>
+                <dt className="text-muted-foreground">Mật khẩu</dt>
+                <dd className="break-all font-medium">{mockLoginPassword}</dd>
+              </dl>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={submitting}
+                onClick={() => {
+                  setEmail(mockLoginEmail)
+                  setPassword(mockLoginPassword)
+                  setError(null)
+                }}
+              >
+                Điền tài khoản demo
+              </Button>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
             <Input
