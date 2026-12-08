@@ -22,3 +22,31 @@ export function useDevicePreferences() { return useQuery({ queryKey: [...WORKSPA
 export function useDeviceHistory(key?: string) {
   return useQuery({ queryKey: [...WORKSPACE_KEY, 'history', key], queryFn: () => all<RegisteredDevice>(`devices/${key}/history`), enabled: !!key })
 }
+
+export interface SetupStep {
+  status: 'PENDING' | 'COMPLETE' | 'RECHECK'
+  confirmedAt: string | null
+}
+export interface WorkspaceSetup {
+  desk: SetupStep
+  devices: string[]
+  technical: { generation: string | null; camera: SetupStep; calibration: SetupStep } | null
+}
+
+const setupPath = (workspaceId: string) => `/config/me/workspaces/${workspaceId}/setup`
+export const setupKey = (workspaceId: string) => [...WORKSPACE_KEY, 'setup', workspaceId] as const
+
+export function useWorkspaceSetup(workspaceId: string, deviceKey?: string) {
+  return useQuery({
+    queryKey: [...setupKey(workspaceId), deviceKey],
+    queryFn: () => request<WorkspaceSetup>({ url: setupPath(workspaceId), params: { deviceKey } }),
+  })
+}
+
+export function saveDesk(workspaceId: string, complete: boolean) {
+  return request<SetupStep>({
+    url: `${setupPath(workspaceId)}/desk`,
+    method: 'PUT',
+    data: { operationId: crypto.randomUUID(), complete },
+  })
+}
