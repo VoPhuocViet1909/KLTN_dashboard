@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { NameCreateForm } from '@/components/NameCreateForm'
 import { RenameCatalogDialog } from '@/components/RenameCatalogDialog'
@@ -25,14 +25,17 @@ export function AdminOrganizationsPage() {
   const setStatus = useSetOrganizationStatus()
   const rename = useRenameOrganization()
   const [stopTarget, setStopTarget] = useState<Organization | null>(null)
+  const [params] = useSearchParams()
+  const active = params.get('active')
+  const activeFilter = active === 'true' || active === 'false' ? active === 'true' : undefined
 
   // Đang hoạt động trước, sau đó theo tên (có dấu tiếng Việt).
   const rows = useMemo(
     () =>
-      [...(organizations.data ?? [])].sort(
-        (a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'vi'),
-      ),
-    [organizations.data],
+      (organizations.data ?? [])
+        .filter(org => activeFilter === undefined || org.active === activeFilter)
+        .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'vi')),
+    [activeFilter, organizations.data],
   )
   const counts = useDepartmentCounts(rows.map((o) => o.id))
 
@@ -72,6 +75,15 @@ export function AdminOrganizationsPage() {
         <p className="text-sm text-muted-foreground">Danh mục tổ chức của toàn hệ thống.</p>
       </div>
 
+      {activeFilter !== undefined && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <p>Đang xem {activeFilter ? 'tổ chức hoạt động' : 'tổ chức tạm ngưng'}</p>
+          <Button variant="outline" size="sm" className="min-h-11" asChild>
+            <Link to="/admin/organizations">Bỏ lọc trạng thái</Link>
+          </Button>
+        </div>
+      )}
+
       <section className="rounded-xl border bg-background">
         <NameCreateForm
           id="new-organization"
@@ -92,7 +104,9 @@ export function AdminOrganizationsPage() {
             Không tải được danh sách tổ chức: {organizations.error.message}
           </p>
         ) : rows.length === 0 ? (
-          <p className="p-6 py-10 text-center text-sm text-muted-foreground">Chưa có tổ chức nào.</p>
+          <p className="p-6 py-10 text-center text-sm text-muted-foreground">
+            {activeFilter === undefined ? 'Chưa có tổ chức nào.' : 'Không có tổ chức phù hợp với trạng thái đã chọn.'}
+          </p>
         ) : (
           <Table className="[&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
             <TableHeader>
