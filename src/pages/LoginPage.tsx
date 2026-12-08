@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Monitor, ChartNoAxesCombined } from 'lucide-react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/auth/context'
-import { PlumbLine } from '@/components/PlumbLine'
+import { BrandMark } from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -60,7 +60,7 @@ export function LoginPage() {
       <div className="grid w-full max-w-4xl overflow-hidden rounded-xl border bg-background md:grid-cols-2">
         <section className="flex flex-col justify-between gap-10 border-b bg-accent/40 p-6 sm:p-10 md:border-r md:border-b-0">
         <div className="flex items-center gap-3">
-          <PlumbLine state="GOOD" size={44} />
+          <BrandMark size={44} />
           <div>
             <p className="text-lg font-semibold">Giám sát tư thế</p>
             <p className="text-xs text-muted-foreground">Đồng hành cùng ngày làm việc</p>

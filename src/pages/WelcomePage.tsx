@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight, Building2, Plus, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
+import { BrandMark } from '@/components/BrandMark'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import './welcome.css'
 
@@ -52,7 +53,7 @@ export function WelcomePage() {
       <header className="welcome-header">
         <div className="welcome-container welcome-header-inner">
           <a className="welcome-brand" href="#dau-trang">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="30" height="30" alt="" />
+            <BrandMark size={32} />
             Giám sát tư thế
           </a>
           <nav aria-label="Điều hướng giới thiệu">
