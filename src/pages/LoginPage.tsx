@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Monitor, ChartNoAxesCombined } from 'lucide-react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { BrandMark } from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
@@ -152,6 +152,9 @@ export function LoginPage() {
 
           <Button type="submit" disabled={submitting} className="min-h-11 w-full">
             {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+          </Button>
+          <Button asChild variant="link" className="min-h-11 px-0">
+            <Link to="/huong-dan">Hướng dẫn sử dụng</Link>
           </Button>
           <p className="text-xs leading-relaxed text-muted-foreground">Chưa có tài khoản? Liên hệ người quản lý tổ chức để được cấp quyền truy cập.</p>
         </form>

@@ -4,6 +4,7 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { ChatPage } from '@/pages/ChatPage'
 import { AdminOrganizationsPage } from '@/pages/AdminOrganizationsPage'
 import { AdminUsersPage } from '@/pages/AdminUsersPage'
+import { GuidePage } from '@/pages/GuidePage'
 import { HabitsPage } from '@/pages/HabitsPage'
 import { HealthRisksPage } from '@/pages/HealthRisksPage'
 import { HistoryPage } from '@/pages/HistoryPage'
@@ -26,6 +27,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/welcome" element={<WelcomePage />} />
+      <Route path="/huong-dan" element={<GuidePage />} />
       <Route path="/login" element={<LoginPage />} />
 
       <Route element={<RequireAuth />}>

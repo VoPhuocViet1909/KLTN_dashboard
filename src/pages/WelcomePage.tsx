@@ -78,7 +78,10 @@ export function WelcomePage() {
             <div className="welcome-hero-copy">
               <h1 id="welcome-title">Hiểu thói quen<br className="welcome-desktop-break" /> ngồi của bạn.</h1>
               <p>Nhận lời nhắc chỉnh tư thế khi làm việc và xem lại từng phiên trên Dashboard.</p>
-              <a className="welcome-action" href="#trai-nghiem">Khám phá bản demo <ArrowDown aria-hidden /></a>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a className="welcome-action" href="#trai-nghiem">Khám phá bản demo <ArrowDown aria-hidden /></a>
+                <Link to="/huong-dan" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Hướng dẫn sử dụng</Link>
+              </div>
             </div>
           </div>
         </section>
