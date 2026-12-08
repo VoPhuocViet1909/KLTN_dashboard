@@ -12,7 +12,7 @@ import { HealthRisksPage } from '@/pages/HealthRisksPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ForbiddenPage, NotFoundPage } from '@/pages/misc'
-import { OrgDepartmentsPage } from '@/pages/OrgDepartmentsPage'
+import { AdminDepartmentsPage, OrgDepartmentsPage } from '@/pages/OrgDepartmentsPage'
 import { OrgHealthRisksPage } from '@/pages/OrgHealthRisksPage'
 import { OrgMembersPage } from '@/pages/OrgMembersPage'
 import { OrgOverviewPage } from '@/pages/OrgOverviewPage'
@@ -64,6 +64,7 @@ export function AppRoutes() {
           {/* Quản trị hệ thống – SYS_ADMIN */}
           <Route element={<RequireAuth roles={['SYS_ADMIN']} />}>
             <Route path="admin/organizations" element={<AdminOrganizationsPage />} />
+            <Route path="admin/organizations/:orgId/departments" element={<AdminDepartmentsPage />} />
             <Route path="admin/users" element={<AdminUsersPage />} />
           </Route>
 

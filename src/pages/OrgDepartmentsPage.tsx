@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/context'
 import { NameCreateForm } from '@/components/NameCreateForm'
 import { NoOrgNotice } from '@/components/NoOrgNotice'
+import { RenameCatalogDialog } from '@/components/RenameCatalogDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -15,6 +16,7 @@ import {
   useCreateDepartment,
   useDepartments,
   useOrganization,
+  useRenameDepartment,
   useSetDepartmentStatus,
   type Department,
 } from '@/lib/api/org'
@@ -25,11 +27,17 @@ export function OrgDepartmentsPage() {
   return <OrgDepartments orgId={user.orgId} />
 }
 
-function OrgDepartments({ orgId }: { orgId: string }) {
+export function AdminDepartmentsPage() {
+  const { orgId } = useParams()
+  return orgId ? <OrgDepartments key={orgId} orgId={orgId} system /> : null
+}
+
+function OrgDepartments({ orgId, system = false }: { orgId: string; system?: boolean }) {
   const org = useOrganization(orgId)
   const departments = useDepartments(orgId)
   const create = useCreateDepartment(orgId)
   const setStatus = useSetDepartmentStatus(orgId)
+  const rename = useRenameDepartment(orgId)
 
   const [stopTarget, setStopTarget] = useState<Department | null>(null)
 
@@ -83,18 +91,19 @@ function OrgDepartments({ orgId }: { orgId: string }) {
           {org.data && !org.data.active && ' · đang tạm ngưng'}
         </p>
         <p className="text-xs text-muted-foreground">
-          Gán nhân viên vào phòng ban ở trang <Link to="/org/users" className="text-primary underline underline-offset-2">Nhân viên</Link>.
+          {system ? <Link to="/admin/organizations" className="text-primary underline underline-offset-2">Về danh sách tổ chức</Link>
+            : <>Gán nhân viên vào phòng ban ở trang <Link to="/org/users" className="text-primary underline underline-offset-2">Nhân viên</Link>.</>}
         </p>
       </div>
 
       <section className="rounded-xl border bg-background">
-        <NameCreateForm
+        {!system && <NameCreateForm
           id="new-department"
           label="Tên phòng ban mới"
           noun="phòng ban"
           submitLabel="Thêm phòng ban"
           onSubmit={addDepartment}
-        />
+        />}
 
         {departments.isPending ? (
           <div className="space-y-2 p-4">
@@ -126,10 +135,20 @@ function OrgDepartments({ orgId }: { orgId: string }) {
                     <Badge variant="outline">{d.active ? 'Đang dùng' : 'Ngừng dùng'}</Badge>
                   </TableCell>
                   <TableCell className="tabular text-right" aria-label={`${d.name}: số nhân viên`}>
-                    {counts[i]?.isError ? '—' : (counts[i]?.data ?? '…')}
+                    {system && counts[i]?.isError ? (
+                      <Button variant="ghost" size="sm" onClick={() => void counts[i].refetch()}
+                        aria-label={`Tải lại số thành viên của ${d.name}`}>Lỗi tải · thử lại</Button>
+                    ) : counts[i]?.isError ? '—' : (counts[i]?.data ?? '…')}
                   </TableCell>
                   <TableCell>
-                    {d.active ? (
+                    {system ? <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="ghost" size="sm" className="min-h-11" asChild>
+                        <Link to={`/admin/users?${new URLSearchParams({ orgId, departmentId: d.id })}`}
+                          aria-label={`Xem thành viên của phòng ban ${d.name}`}>Thành viên</Link>
+                      </Button>
+                      <RenameCatalogDialog name={d.name} noun="phòng ban" pending={rename.isPending}
+                        save={name => rename.mutateAsync({ id: d.id, name })} />
+                    </div> : d.active ? (
                       <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => setStopTarget(d)}>
                         Ngừng dùng
                       </Button>

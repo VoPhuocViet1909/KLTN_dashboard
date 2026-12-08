@@ -118,6 +118,22 @@ export function useSetDepartmentStatus(orgId: string) {
   })
 }
 
+export function useRenameDepartment(orgId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      request<Department>({
+        method: 'PATCH',
+        url: `/organizations/${encodeURIComponent(orgId)}/departments/${encodeURIComponent(id)}`,
+        data: { name },
+      }),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: [...ORG_KEY, orgId, 'departments'] }),
+      qc.invalidateQueries({ queryKey: [...ORG_KEY, 'audit'] }),
+    ]),
+  })
+}
+
 // ---------- Danh mục tổ chức (SYS_ADMIN) – team-sync mục 4.2 ----------
 
 const ORGS_KEY = ['organizations'] as const
@@ -136,6 +152,19 @@ export function useCreateOrganization() {
   return useMutation({
     mutationFn: (name: string) => request<Organization>({ method: 'POST', url: '/organizations', data: { name } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ORGS_KEY }),
+  })
+}
+
+export function useRenameOrganization() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      request<Organization>({ method: 'PATCH', url: `/organizations/${encodeURIComponent(id)}`, data: { name } }),
+    onSuccess: (_, { id }) => Promise.all([
+      qc.invalidateQueries({ queryKey: ORGS_KEY }),
+      qc.invalidateQueries({ queryKey: [...ORG_KEY, id], exact: true }),
+      qc.invalidateQueries({ queryKey: [...ORG_KEY, 'audit'] }),
+    ]),
   })
 }
 
