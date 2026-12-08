@@ -1,4 +1,4 @@
-import { Building2, Gauge, HeartPulse, ShieldAlert, LayoutDashboard, History, LogOut, Settings2, SlidersHorizontal, UsersRound, Network, Grid3x3, Menu, MessageCircle } from 'lucide-react'
+import { BookOpen, Building2, Gauge, HeartPulse, ShieldAlert, LayoutDashboard, History, LogOut, Settings2, SlidersHorizontal, UsersRound, Network, Grid3x3, Menu, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
@@ -57,6 +57,12 @@ const NAV: NavGroup[] = [
     items: [
       { to: '/admin/organizations', label: 'Tổ chức', icon: Building2 },
       { to: '/admin/users', label: 'Người dùng', icon: UsersRound },
+    ],
+  },
+  {
+    title: 'Trợ giúp',
+    items: [
+      { to: '/huong-dan', label: 'Hướng dẫn sử dụng', icon: BookOpen },
     ],
   },
 ]
