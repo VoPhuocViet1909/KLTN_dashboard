@@ -1,3 +1,4 @@
+import { ThemeSelect } from '@/components/ThemeSelect'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Monitor, ChartNoAxesCombined } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
@@ -75,7 +76,10 @@ export function LoginPage() {
         </section>
         <form ref={formRef} onSubmit={onSubmit} className="space-y-5 p-6 sm:p-10" aria-busy={submitting}>
           <div className="space-y-2 pb-2">
-            <h1 className="text-2xl font-semibold">Đăng nhập</h1>
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="text-2xl font-semibold">Đăng nhập</h1>
+              <ThemeSelect />
+            </div>
             <p className="text-sm leading-relaxed text-muted-foreground">Xem lại thói quen ngồi và những thay đổi của bạn theo thời gian.</p>
           </div>
           {mockLoginEmail && mockLoginPassword && (

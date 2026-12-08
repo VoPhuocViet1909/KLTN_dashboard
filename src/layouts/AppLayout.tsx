@@ -1,3 +1,4 @@
+import { ThemeSelect } from '@/components/ThemeSelect'
 import { BookOpen, Building2, Gauge, HeartPulse, ShieldAlert, LayoutDashboard, History, LogOut, Settings2, SlidersHorizontal, UsersRound, Network, Grid3x3, Menu, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
@@ -137,14 +138,17 @@ export function AppLayout() {
               </Dialog>
               <span className="hidden text-sm font-medium sm:inline">Không gian làm việc</span>
             </div>
-            <span className="flex items-center gap-1.5" role="status">
-              <span
-                className="size-2 rounded-full"
-                style={{ background: connected ? 'var(--primary)' : 'var(--status-offline)' }}
-                aria-hidden
-              />
-              <span className="text-xs text-muted-foreground">{connected ? 'Đang nhận dữ liệu trực tiếp' : 'Chưa kết nối trực tiếp'}</span>
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5" role="status">
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: connected ? 'var(--primary)' : 'var(--status-offline)' }}
+                  aria-hidden
+                />
+                <span className="text-xs text-muted-foreground">{connected ? 'Đang nhận dữ liệu trực tiếp' : 'Chưa kết nối trực tiếp'}</span>
+              </span>
+              <ThemeSelect />
+            </div>
           </header>
           <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-12 outline-none sm:px-8">
             <Outlet />

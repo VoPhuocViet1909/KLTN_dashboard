@@ -5,8 +5,8 @@ export function Placeholder({ title, apis }: { title: string; apis: string[] }) 
   return (
     <div className="space-y-2">
       <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="text-sm text-gray-500">Chưa làm. API sẽ dùng:</p>
-      <ul className="list-disc pl-5 text-sm text-gray-600">
+      <p className="text-sm text-muted-foreground">Chưa làm. API sẽ dùng:</p>
+      <ul className="list-disc pl-5 text-sm text-muted-foreground">
         {apis.map((a) => (
           <li key={a}>
             <code>{a}</code>
@@ -32,7 +32,7 @@ function Message({ title, text }: { title: string; text: string }) {
     <div className="grid min-h-[60vh] place-items-center text-center">
       <div className="space-y-2">
         <h1 className="text-xl font-semibold">{title}</h1>
-        <p className="text-sm text-gray-500">{text}</p>
+        <p className="text-sm text-muted-foreground">{text}</p>
         <Link to="/" className="text-sm underline">
           Về trang chủ
         </Link>

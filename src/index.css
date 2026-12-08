@@ -93,7 +93,45 @@
     --sidebar-ring: #2a78d6;
 }
 
-/* Dark mode: chưa làm. Khi làm, chọn lại từng bước màu cho nền tối (xem design-system mục 1). */
+/* Bảng màu tối dành cho Dashboard web. */
+.dark {
+    --surface: #101722;
+    --background: #182231;
+    --foreground: #f0f4fa;
+    --card: var(--background);
+    --card-foreground: var(--foreground);
+    --popover: #202c3d;
+    --popover-foreground: var(--foreground);
+    --primary: #8fbcff;
+    --primary-foreground: #14243b;
+    --secondary: #263447;
+    --secondary-foreground: var(--foreground);
+    --muted: #263142;
+    --muted-foreground: #b0bdcf;
+    --accent: #2b405c;
+    --accent-foreground: var(--foreground);
+    --destructive: #ff9c9c;
+    --border: #3b485a;
+    --input: #66768d;
+    --ring: #83b7ff;
+    --chart-1: #76b7ff;
+    --chart-2: #a7cdff;
+    --chart-3: #5789ca;
+    --chart-4: #c9dfff;
+    --chart-5: #4a79ba;
+    --status-good: #6cdb7c;
+    --status-bad: #ff9c9c;
+    --status-away: #f1bc61;
+    --status-offline: #a2acbc;
+    --sidebar: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+}
 
 @layer base {
   * {

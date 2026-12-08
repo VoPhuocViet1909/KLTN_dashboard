@@ -1,3 +1,4 @@
+import { ThemeSelect } from '@/components/ThemeSelect'
 import { useEffect, useRef } from 'react'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -39,9 +40,12 @@ export function GuidePage() {
             <BrandMark size={32} />
             Giám sát tư thế
           </Link>
-          <Button asChild variant="outline" className="min-h-11">
-            <Link to={authenticated ? '/' : '/login'}>{authenticated ? 'Về Tổng quan' : 'Đăng nhập'}</Link>
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeSelect />
+            <Button asChild variant="outline" className="min-h-11">
+              <Link to={authenticated ? '/' : '/login'}>{authenticated ? 'Về Tổng quan' : 'Đăng nhập'}</Link>
+            </Button>
+          </div>
         </div>
       </header>
 
