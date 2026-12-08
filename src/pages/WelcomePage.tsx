@@ -1,3 +1,4 @@
+import { ThemeSelect } from '@/components/ThemeSelect'
 import { ArrowDown, ArrowRight, Building2, Plus, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
@@ -59,6 +60,7 @@ export function WelcomePage() {
           <nav aria-label="Điều hướng giới thiệu">
             <a className="welcome-section-link" href="#cach-hoat-dong">Cách hoạt động</a>
             <a className="welcome-section-link" href="#trai-nghiem">Trải nghiệm</a>
+            <ThemeSelect />
             <Link className="welcome-login" to="/login">Đăng nhập</Link>
           </nav>
         </div>

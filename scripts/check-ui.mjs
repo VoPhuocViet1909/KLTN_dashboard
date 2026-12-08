@@ -1,5 +1,6 @@
 // Node 22+ and Edge/Chrome. Start Vite, then: node scripts/check-ui.mjs [output-directory]
 // API responses are intercepted fixtures: this checks UI, not backend authorization.
+// CHECK_THEME_ONLY=1 limits the run to color modes and layouts for all roles.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
@@ -31,6 +32,7 @@ try {
     pending.set(key, { ok, fail, timer })
     socket.send(JSON.stringify({ id: key, method, params }))
   })
+  const themeOnly = process.env.CHECK_THEME_ONLY === '1'
   const statAnswersOnly = process.env.CHECK_STAT_ANSWERS === '1'
   const statQueries = []
   let statsMode = "normal"
@@ -88,6 +90,13 @@ try {
         if (request.method === 'PUT') { personalConfig = JSON.parse(request.postData); configWrites.push(personalConfig) }
         body = { ...orgConfig, ...personalConfig }
       }
+      else if (path.endsWith('/posture-classes')) {
+        const totals = { GOOD: 2400, FORWARD_HEAD: 900, LEAN_FORWARD: 300, SLOUCH: 600, LEAN_BACKWARD: 240, NECK_EXTENSION: 120 }
+        const start = new Date()
+        start.setUTCHours(17, 0, 0, 0)
+        if (start.getTime() > Date.now()) start.setUTCDate(start.getUTCDate() - 1)
+        body = { bucket: 'day', totals, presenceSec: 4560, classSec: 4560, points: [{ start: start.toISOString(), seconds: totals, presenceSec: 4560 }] }
+      }
       else if (statAnswersOnly && path.endsWith('/heatmap')) body = [
         { weekday: 1, hour: 9, meanScore: 51 }, { weekday: 2, hour: 10, meanScore: 80 },
         { weekday: 3, hour: 9, meanScore: null },
@@ -127,6 +136,48 @@ try {
   await call('Runtime.enable')
   await call('Page.enable')
   await call('Page.bringToFront')
+  const themeTrigger = 'button[aria-label="Giao diện"]'
+  const setSystemTheme = value => call('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value }, { name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+  const press = async (key, code, windowsVirtualKeyCode) => {
+    for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode })
+  }
+  const selectTheme = async label => {
+    await js(`document.querySelector(${JSON.stringify(themeTrigger)}).focus()`)
+    await press('Enter', 'Enter', 13)
+    await waitFor('!!document.querySelector("[role=listbox]")')
+    await js(`[...document.querySelectorAll('[role=option]')].find(el => el.textContent.trim() === ${JSON.stringify(label)}).focus()`)
+    await press('Enter', 'Enter', 13)
+    await waitFor('!document.querySelector("[role=listbox]")')
+    assert.equal(await js('document.activeElement.getAttribute("aria-label")'), 'Giao diện')
+  }
+  const themeApplied = mode => waitFor(`document.documentElement.classList.contains("${mode}") && document.documentElement.style.colorScheme === "${mode}"`)
+  await call('Emulation.setDeviceMetricsOverride', { width: 375, height: 900, deviceScaleFactor: 1, mobile: false })
+  await setSystemTheme('dark')
+  await call('Page.navigate', { url: web + '/welcome' })
+  await waitFor('!!document.querySelector(".welcome")')
+  await themeApplied('dark')
+  assert(await js('document.documentElement.scrollWidth <= innerWidth'), 'Dark welcome overflow')
+  await shot('web-welcome-dark-375')
+  await selectTheme('Sáng')
+  await themeApplied('light')
+  await click('.welcome-login')
+  await waitFor('!!document.getElementById("email")')
+  await themeApplied('light')
+  await selectTheme('Tối')
+  await setSystemTheme('light')
+  await call('Page.reload')
+  await waitFor('!!document.getElementById("email")')
+  await themeApplied('dark')
+  await shot('web-login-dark-375')
+  await selectTheme('Theo hệ thống')
+  await themeApplied('light')
+  await setSystemTheme('dark')
+  await themeApplied('dark')
+  await setSystemTheme('light')
+  await themeApplied('light')
+  console.log('PASS: color scheme follows system, explicit choices survive navigation and reload, and keyboard selection returns focus')
   await call('Page.addScriptToEvaluateOnNewDocument', { source: 'localStorage.clear()' })
   await call('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.cameraPeers = [];
@@ -162,6 +213,12 @@ try {
     }
     await click('button[type="submit"]')
     await waitFor('!!document.getElementById("main-content")')
+    if (themeOnly || role === 'USER') {
+      await selectTheme('Tối')
+      await themeApplied('dark')
+      await waitFor('document.body.textContent.includes("Phân bố cả kỳ")')
+      if (role === 'USER') await shot('web-overview-dark-1440')
+    }
     for (const width of [375, 768, 1024, 1440]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height: 900, screenWidth: width, screenHeight: 900, deviceScaleFactor: 1, mobile: false })
       await waitFor(`innerWidth === ${width}`)
@@ -188,6 +245,7 @@ try {
       }
       if (role === 'USER') await shot('web-overview-' + width)
     }
+    if (themeOnly) continue
     if (statAnswersOnly) {
       await click('a[href="/habits"]')
       await waitFor('document.body.innerText.includes("Hỏi về số liệu của tôi")')
@@ -241,7 +299,10 @@ try {
       await click('a[href="/"]')
     }
   }
-  if (!statAnswersOnly) {
+  if (themeOnly) {
+    assert.deepEqual(failures, [], 'Browser runtime errors')
+    console.log('PASS: dark Dashboard layout for USER, ORG_ADMIN and SYS_ADMIN at four viewport widths')
+  } else if (!statAnswersOnly) {
   // API fixtures + fake WebRTC: ownership filtering, lifecycle/renewal and media token isolation.
   await js(`import(performance.getEntriesByType('resource').find(r => r.name.includes('/src/realtime/socket.')).name).then(({getSocket}) => {
     getSocket().emitEvent(['status', {userId:'someone-else', deviceId:'foreign', state:'BAD', ts:new Date().toISOString()}]);

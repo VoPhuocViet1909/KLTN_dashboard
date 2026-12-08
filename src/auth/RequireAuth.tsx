@@ -8,7 +8,7 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
   const location = useLocation()
 
   if (status === 'loading') {
-    return <div className="grid min-h-screen place-items-center text-sm text-gray-500">Đang tải…</div>
+    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Đang tải…</div>
   }
   if (status === 'anonymous') {
     // Hết phiên: sau khi đăng nhập quay về trang đang xem. Tự đăng xuất: không mang trang cũ sang người kế tiếp.

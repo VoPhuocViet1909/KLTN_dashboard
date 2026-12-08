@@ -1,10 +1,10 @@
-// Thang tuần tự một màu xanh (nhạt = điểm thấp, đậm = điểm cao). 5 bậc cố định để so sánh được giữa các tuần.
+// Thang tuần tự màu xanh theo bảng màu hiện tại. 5 bậc cố định để so sánh được giữa các tuần.
 export const SCORE_STEPS = [
-  { min: 0, label: 'dưới 60', color: '#b7d3f6' },
-  { min: 60, label: '60–69', color: '#6da7ec' },
-  { min: 70, label: '70–79', color: '#2a78d6' },
-  { min: 80, label: '80–89', color: '#1c5cab' },
-  { min: 90, label: 'từ 90', color: '#104281' },
+  { min: 0, label: 'dưới 60', color: 'light-dark(#b7d3f6, #4373ae)' },
+  { min: 60, label: '60–69', color: 'light-dark(#6da7ec, #528bd1)' },
+  { min: 70, label: '70–79', color: 'light-dark(#2a78d6, #6ba8ee)' },
+  { min: 80, label: '80–89', color: 'light-dark(#1c5cab, #9ac4f5)' },
+  { min: 90, label: 'từ 90', color: 'light-dark(#104281, #c4dfff)' },
 ]
 
 export const WEEKDAY_LABEL = ['', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật']
