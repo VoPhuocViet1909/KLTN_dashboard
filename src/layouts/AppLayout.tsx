@@ -2,7 +2,7 @@ import { Building2, Gauge, HeartPulse, ShieldAlert, LayoutDashboard, History, Lo
 import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
-import { PlumbLine } from '@/components/PlumbLine'
+import { BrandMark } from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { hasRole, useAuth } from '@/auth/context'
@@ -69,7 +69,7 @@ export function AppLayout() {
   const navigation = (onNavigate?: () => void) => (
     <>
         <div className="flex items-center gap-2 px-5 py-5">
-          <PlumbLine state="GOOD" size={28} />
+          <BrandMark size={32} />
           <span className="font-semibold leading-tight">Giám sát tư thế</span>
         </div>
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-2" aria-label="Điều hướng chính">
