@@ -9,7 +9,7 @@ import { useOrgConfig, useSaveOrgConfig, type OrgConfig } from '@/lib/api/config
 export function OrgSettingsPage() {
   const { user } = useAuth()
   if (!user?.orgId) return <NoOrgNotice title="Cấu hình tổ chức" />
-  return <div className="space-y-8"><OrgSettings key={user.orgId} orgId={user.orgId} /><ConfigAudit key={user.orgId} org={user.orgId} /></div>
+  return <div className="space-y-8"><OrgSettings key={`settings-${user.orgId}`} orgId={user.orgId} /><ConfigAudit key={`audit-${user.orgId}`} org={user.orgId} /></div>
 }
 
 function OrgSettings({ orgId }: { orgId: string }) {
