@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/(?!api(?:/|$)|socket\\.io(?:/|$)|assets(?:/|$)).*", "dest": "/index.html" }
+  ]
+}
