@@ -20,6 +20,7 @@ export interface ConfigEditorProps {
   query: { data: ConfigValues | undefined; error: Error | null; isPending: boolean }
   inherited?: ConfigValues
   version?: number
+  reloadLatest?: () => Promise<void>
   recommendations?: { data: ConfigRecommendations | undefined; isPending: boolean; isError: boolean; refetch: () => unknown }
   /** mutation PUT thay toàn bộ */
   save: { mutate: (body: ConfigValues, options: { onSuccess: () => void; onError: (e: unknown) => void }) => void; isPending: boolean }
@@ -42,6 +43,7 @@ export function ConfigEditor({
   query,
   inherited,
   version,
+  reloadLatest,
   recommendations,
   save,
   preserveKeys,
@@ -63,11 +65,14 @@ export function ConfigEditor({
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearBase, setClearBase] = useState<string | null>(null)
+  const [versionConflict, setVersionConflict] = useState(false)
+  const [reloading, setReloading] = useState(false)
+  const [reloadError, setReloadError] = useState(false)
 
   const current = draft ?? baseline
   const changes = draft ? changedKeys(draft, baseline) : []
   const dirty = changes.length > 0
-  const conflict = draft !== null && draftBase !== serverKey
+  const conflict = versionConflict || (draft !== null && draftBase !== serverKey)
   const clientErrors = useMemo(() => validateDraft(current, inherited), [current, inherited])
   const errors = { ...serverErrors, ...clientErrors }
   const hasErrors = Object.keys(clientErrors).length > 0
@@ -103,6 +108,21 @@ export function ConfigEditor({
     setFormError(null)
   }
 
+  async function loadLatest() {
+    if (!reloadLatest) return
+    setReloading(true)
+    setReloadError(false)
+    try {
+      await reloadLatest()
+      discard()
+      setVersionConflict(false)
+    } catch {
+      setReloadError(true)
+    } finally {
+      setReloading(false)
+    }
+  }
+
   function send(body: ConfigValues, done: string) {
     setFormError(null)
     save.mutate(body, {
@@ -117,7 +137,8 @@ export function ConfigEditor({
         const mapped: Record<string, string> = {}
         let general: string | null = null
         if (err.code === 'RESOURCE_VERSION_CONFLICT') {
-          general = 'Cấu hình đã đổi ở nơi khác. Hãy tải bản mới trước khi lưu.'
+          if (reloadLatest) setVersionConflict(true)
+          else general = 'Cấu hình đã đổi ở nơi khác. Hãy tải bản mới trước khi lưu.'
         } else if (err.code === 'VALIDATION_FAILED' && Object.keys(err.fieldErrors).length > 0) {
           for (const [field, message] of Object.entries(err.fieldErrors)) {
             const key = field.split('.').pop() ?? field
@@ -155,7 +176,18 @@ export function ConfigEditor({
         </Button>
       </div>
 
-      {conflict && (
+      {versionConflict && (
+        <div className="rounded-xl border bg-background p-4 text-sm">
+          <p role="alert" className="font-medium">Cấu hình tổ chức đã được người khác cập nhật</p>
+          <p className="mt-1 text-muted-foreground">Bản nháp vẫn còn trên biểu mẫu. Ghi lại các thay đổi của bạn, tải bản mới rồi áp dụng lại thay đổi cần lưu.</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void loadLatest()} disabled={reloading}>
+            {reloading ? 'Đang tải…' : dirty ? 'Tải bản mới và bỏ bản nháp' : 'Tải bản mới'}
+          </Button>
+          {reloadError && <p role="alert" className="mt-2 text-destructive">Không tải được bản mới. Hãy thử lại.</p>}
+        </div>
+      )}
+
+      {conflict && !versionConflict && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4 text-sm">
           <span>Cấu hình vừa được đổi ở nơi khác. Các thay đổi chưa lưu của bạn chưa bị ghi đè.</span>
           <Button variant="outline" size="sm" onClick={discard}>

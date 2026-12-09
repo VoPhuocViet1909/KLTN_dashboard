@@ -102,23 +102,25 @@ export function useConfigRealtime() {
 
 export const ORG_CONFIG_QUERY_KEY = ['config', 'org'] as const
 
-/** Chỉ các khóa tổ chức đã lưu, KHÔNG gộp với cá nhân. Chưa có gì thì {}. */
-export function useOrgConfig(enabled = true) {
+export type OrgConfig = { version: number; settings: ConfigValues }
+
+export function useOrgConfig(orgId: string) {
   return useQuery({
-    queryKey: ORG_CONFIG_QUERY_KEY,
-    queryFn: () => request<ConfigValues>({ url: '/config/org' }),
-    enabled,
+    queryKey: [...ORG_CONFIG_QUERY_KEY, orgId],
+    queryFn: () => request<OrgConfig>({ url: '/config/org/details' }),
+    staleTime: 0,
   })
 }
 
-/** PUT thay TOÀN BỘ khóa tổ chức ({} = xóa hết). Cấu hình hiệu lực của chính mình cũng đổi nên làm mới cache cá nhân. */
-export function useSaveOrgConfig() {
+/** PUT thay toàn bộ khóa tổ chức; expectedVersion là phiên bản của bản đang chỉnh. */
+export function useSaveOrgConfig(orgId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: ConfigValues) => request<ConfigValues>({ method: 'PUT', url: '/config/org', data: body }),
+    mutationFn: ({ body, expectedVersion }: { body: ConfigValues; expectedVersion: number }) =>
+      request<OrgConfig>({ method: 'PUT', url: '/config/org', params: { expectedVersion }, data: body }),
     onSuccess: (saved) => {
-      qc.setQueryData(ORG_CONFIG_QUERY_KEY, saved)
-      void qc.invalidateQueries({ queryKey: [...ORG_CONFIG_QUERY_KEY, "audit"] })
+      qc.setQueryData([...ORG_CONFIG_QUERY_KEY, orgId], saved)
+      void qc.invalidateQueries({ queryKey: [...ORG_CONFIG_QUERY_KEY, 'audit'] })
       void qc.invalidateQueries({ queryKey: CONFIG_QUERY_KEY })
     },
   })

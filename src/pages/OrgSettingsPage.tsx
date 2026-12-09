@@ -1,28 +1,52 @@
+import { useState } from 'react'
 import { useAuth } from '@/auth/context'
 import { ConfigAudit } from '@/components/OrganizationAudit'
 import { ConfigEditor } from '@/components/ConfigEditor'
 import { NoOrgNotice } from '@/components/NoOrgNotice'
-import { useOrgConfig, useSaveOrgConfig } from '@/lib/api/config'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useOrgConfig, useSaveOrgConfig, type OrgConfig } from '@/lib/api/config'
 
 export function OrgSettingsPage() {
   const { user } = useAuth()
   if (!user?.orgId) return <NoOrgNotice title="Cấu hình tổ chức" />
-  return <div className="space-y-8"><OrgSettings /><ConfigAudit key={user.orgId} org={user.orgId} /></div>
+  return <div className="space-y-8"><OrgSettings key={`settings-${user.orgId}`} orgId={user.orgId} /><ConfigAudit key={`audit-${user.orgId}`} org={user.orgId} /></div>
 }
 
-/**
- * Cấu hình tổ chức. Khác trang cá nhân: GET trả đúng khóa tổ chức (không gộp) nên "Tùy chỉnh" chính xác,
- * không có khóa hiệu chỉnh riêng máy (backend từ chối ở cấp tổ chức), "Xóa mọi tùy chỉnh" gửi {} thật.
- */
-function OrgSettings() {
-  const query = useOrgConfig()
-  const save = useSaveOrgConfig()
+function OrgSettings({ orgId }: { orgId: string }) {
+  const query = useOrgConfig(orgId)
+  if (!query.isFetchedAfterMount || !query.data) {
+    return query.error
+      ? <p role="alert" className="text-sm text-destructive">Không tải được cấu hình: {query.error.message}</p>
+      : <Skeleton className="h-40 w-full max-w-5xl rounded-xl" />
+  }
+  return <OrgConfigForm orgId={orgId} initial={query.data} reload={async () => {
+    const latest = await query.refetch({ throwOnError: true })
+    if (!latest.data) throw new Error('Không tải được cấu hình tổ chức.')
+    return latest.data
+  }} />
+}
+
+function OrgConfigForm({ orgId, initial, reload }: { orgId: string; initial: OrgConfig; reload: () => Promise<OrgConfig> }) {
+  // A background refetch must not change the version of an open form.
+  const [base, setBase] = useState(initial)
+  const save = useSaveOrgConfig(orgId)
   return (
     <ConfigEditor
       title="Cấu hình tổ chức"
       subtitle="Áp dụng cho mọi nhân viên trong tổ chức. Nhân viên vẫn có thể tự đổi trong Cấu hình cá nhân."
-      query={query}
-      save={save}
+      query={{ data: base.settings, error: null, isPending: false }}
+      version={base.version}
+      reloadLatest={async () => setBase(await reload())}
+      save={{
+        isPending: save.isPending,
+        mutate: (body, { onSuccess, onError }) => save.mutate({ body, expectedVersion: base.version }, {
+          onSuccess: (saved) => {
+            setBase(saved)
+            onSuccess()
+          },
+          onError,
+        }),
+      }}
       preserveKeys={[]}
       savedMessage="Đã lưu cấu hình tổ chức. Nhân viên đang mở Desktop App sẽ nhận trong vài giây."
       clearedMessage="Đã xóa mọi tùy chỉnh của tổ chức."
