@@ -8,7 +8,13 @@ export interface Goal { goalId: string; version: number; type: 'BAD_RATIO_MAX' |
 export interface BreakRecord { breakId: string; version: number; deviceId: string; state: string; startedAt?: string; endedAt?: string; occurredAt: string }
 export interface Feedback { feedbackId: string; version: number; episodeRef: Pick<AlertItem, 'deviceId' | 'sessionId' | 'alertType' | 'startedAt'>; rating: string; reason: string; note: string | null; resolution: string }
 export interface Marker { markerId: string; version: number; kind: string; note: string | null; occurredAt: string; deviceId: string }
-export interface Summary { status: string; presenceSec: number | null; measuredKnownSec: number | null; measuredBadSec: number | null; overallBadRatio: number | null; legacyPresenceSec: number | null; legacyEstimatedBadSec: number | null; recognitionCoverage: number | null; completedBreaks: number | null }
+export interface ConfigVersions {
+  observedVersions: number[]
+  knownMetricCount: number
+  totalMetricCount: number
+  coverage: 'COMPLETE' | 'PARTIAL' | 'UNKNOWN' | 'NO_DATA'
+}
+export interface Summary { configVersions?: ConfigVersions; status: string; presenceSec: number | null; measuredKnownSec: number | null; measuredBadSec: number | null; overallBadRatio: number | null; legacyPresenceSec: number | null; legacyEstimatedBadSec: number | null; recognitionCoverage: number | null; completedBreaks: number | null }
 export interface Report { summary: Summary; days: (Summary & { date: string })[]; goalProgress: { date: string; goalId: string; type: string; status: string; actual: number | null; target: number; reason: string | null }[] | null; warnings: string[]; dataAsOf: string }
 export interface Comparison { before: Report; after: Report; delta: Record<string, { change: number | null; relativePercent: number | null; unit: string }>; warnings: string[] }
 export function useProgressQuery<T>(key: string, url: string, params: Record<string, string | number | undefined>, enabled = true) {
@@ -60,5 +66,5 @@ export const PROGRESS_LABEL: Record<string, string> = {
   CORRECT: 'Phù hợp', NOT_APPROPRIATE: 'Chưa phù hợp', UNSURE: 'Chưa chắc', BAD_RATIO_MAX: 'Tỷ lệ ngồi sai tối đa', BREAK_COUNT_MIN: 'Số lần nghỉ tối thiểu',
   NONE: 'Không có', CAMERA_MOVED: 'Camera bị dịch chuyển', REACHING: 'Đang với lấy đồ', NO_PERSON: 'Không có người', OTHER: 'Khác', CHAIR: 'Ghế', MONITOR: 'Màn hình', BREAK_SCHEDULE: 'Lịch nghỉ',
   LEGACY_TIMING_MISSING: 'Dữ liệu cũ chỉ có ước tính thời gian ngồi sai.', SOURCE_UNAVAILABLE: 'Chưa lấy được mục tiêu hoặc lịch sử nghỉ.', OVERLAPPING_WINDOWS: 'Dữ liệu có các khoảng thời gian chồng nhau.', WINDOW_BOUNDARY_APPROXIMATION: 'Khoảng chọn cắt qua cửa sổ đo; số liệu được nhóm theo thời điểm bắt đầu.',
-  MODEL_VERSION_CHANGED: 'Hai kỳ dùng phiên bản mô hình khác nhau.', MODEL_VERSION_UNKNOWN: 'Thiếu phiên bản mô hình.', CONFIG_VERSION_UNVERIFIED: 'Chưa xác minh cấu hình giữa hai kỳ.', OBSERVATIONAL_COMPARISON: 'Đây là thay đổi quan sát được, chưa chứng minh quan hệ nhân quả.',
+  MODEL_VERSION_CHANGED: 'Hai kỳ dùng phiên bản mô hình khác nhau.', MODEL_VERSION_UNKNOWN: 'Thiếu phiên bản mô hình.', CONFIG_VERSION_CHANGED: 'Phiên bản cấu hình đã thay đổi trong kỳ', CONFIG_VERSION_UNVERIFIED: 'Chưa đủ dữ liệu phiên bản cấu hình để đối chiếu hai kỳ.', OBSERVATIONAL_COMPARISON: 'Đây là thay đổi quan sát được, chưa chứng minh quan hệ nhân quả.',
 }
