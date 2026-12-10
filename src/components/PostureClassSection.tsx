@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PostureClassChart } from '@/components/charts/PostureClassChart'
+import { PostureGuide } from '@/components/PostureFigure'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMyPostureClasses } from '@/lib/api/stats'
@@ -20,6 +21,7 @@ export function PostureClassSection() {
   const shares = d ? classShares(d.totals) : []
   const top = d ? topBadClass(d.totals) : null
   const coverage = d ? classCoverage(d) : 0
+  const bad = shares.filter((r) => r.posture !== 'GOOD' && r.seconds > 0).map((r) => r.posture)
 
   return (
     <section className="space-y-4 rounded-xl border bg-background p-6" aria-labelledby="posture-class-title">
@@ -80,6 +82,7 @@ export function PostureClassSection() {
               </p>
             )}
           </div>
+          <PostureGuide bad={bad} />
         </>
       )}
     </section>
